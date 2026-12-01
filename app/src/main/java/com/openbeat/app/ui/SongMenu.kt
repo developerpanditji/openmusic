@@ -27,6 +27,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.openbeat.app.R
+import com.openbeat.app.data.Playlist
 import com.openbeat.app.data.Song
 import com.openbeat.app.ui.theme.LocalPalette
 
@@ -37,6 +38,9 @@ class SongActions(
     val addToQueue: () -> Unit,
     val toggleLike: () -> Unit,
     val moreByArtist: (() -> Unit)?,
+    val addToPlaylist: () -> Unit,
+    /** Only set when the menu was opened from inside a playlist. */
+    val removeFromPlaylist: (() -> Unit)? = null,
 )
 
 fun shareText(song: Song): String {
@@ -99,6 +103,8 @@ fun SongMenuSheet(song: Song, isLiked: Boolean, actions: SongActions, onDismiss:
                 if (isLiked) "Remove from liked songs" else "Like",
                 actions.toggleLike,
             )
+            item(R.drawable.ic_playlist_add, "Add to playlist", actions.addToPlaylist)
+            item(R.drawable.ic_close, "Remove from this playlist", actions.removeFromPlaylist)
             item(R.drawable.ic_search, "More by this artist", actions.moreByArtist)
         }
     }
@@ -117,5 +123,46 @@ private fun MenuItem(@DrawableRes icon: Int, label: String, onClick: () -> Unit)
         Icon(painterResource(icon), contentDescription = null, Modifier.size(22.dp))
         Spacer(Modifier.width(16.dp))
         Text(label, style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+/** Pick a playlist to put [song] in, or make a new one. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AddToPlaylistSheet(
+    song: Song,
+    playlists: List<Playlist>,
+    onPick: (Playlist) -> Unit,
+    onNew: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val palette = LocalPalette.current
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        ),
+        containerColor = palette.sheet,
+        contentColor = palette.text,
+    ) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 12.dp)) {
+            Text(
+                "Add to playlist",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
+            )
+            MenuItem(R.drawable.ic_playlist_add, "New playlist") {
+                onNew()
+                onDismiss()
+            }
+            playlists.forEach { playlist ->
+                val has = playlist.songs.any { it.id == song.id }
+                MenuItem(R.drawable.ic_library, if (has) "${playlist.name} (already added)" else playlist.name) {
+                    onPick(playlist)
+                    onDismiss()
+                }
+            }
+        }
     }
 }

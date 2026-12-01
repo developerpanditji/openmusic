@@ -28,6 +28,7 @@ import com.openbeat.app.ui.MainActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.cancel
 import java.io.IOException
 
@@ -67,6 +68,7 @@ class PlaybackService : MediaSessionService() {
             pauseAtSongEnd = { player.pauseAtEndOfMediaItems = it },
         )
         app.sleepTimer.value = timer
+        scope.launch { app.settingsStore.skipSilence.collect { player.skipSilenceEnabled = it } }
 
         val history = app.historyStore
         val recorder = PlayRecorder()
@@ -134,7 +136,7 @@ class PlaybackService : MediaSessionService() {
         if (spec.uri.scheme != SONG_SCHEME) return spec
         val videoId = spec.uri.authority ?: throw IOException("Bad song address: ${spec.uri}")
         val request = try {
-            streamRequest(YouTubeMusic.audioUrl(videoId))
+            streamRequest(YouTubeMusic.audioUrl(videoId, (application as OpenBeatApp).settingsStore.audioQuality.value))
         } catch (e: Exception) {
             Log.e(TAG, "Could not get the stream for $videoId", e)
             throw IOException(e.message ?: "Could not load this song", e)

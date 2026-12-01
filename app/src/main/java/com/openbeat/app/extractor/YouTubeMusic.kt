@@ -8,6 +8,8 @@ import org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeSearchQu
 import org.schabi.newpipe.extractor.stream.DeliveryMethod
 import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import com.openbeat.app.data.AudioQuality
+import com.openbeat.app.data.pickByBitrate
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 
@@ -62,26 +64,28 @@ object YouTubeMusic {
     private const val CACHE_MILLIS = 60 * 60 * 1000L
     private val audioUrls = ConcurrentHashMap<String, CachedUrl>()
 
-    /** The best direct audio URL for a video. */
-    fun audioUrl(videoId: String): String {
+    /** The direct audio URL for a video, at the chosen quality. */
+    fun audioUrl(videoId: String, quality: AudioQuality = AudioQuality.BEST): String {
         val now = System.currentTimeMillis()
-        audioUrls[videoId]?.let { if (now - it.fetchedAt < CACHE_MILLIS) return it.url }
+        val key = "$videoId/${quality.name}"
+        audioUrls[key]?.let { if (now - it.fetchedAt < CACHE_MILLIS) return it.url }
 
         val info = StreamInfo.getInfo(
             ServiceList.YouTube,
             "https://www.youtube.com/watch?v=$videoId",
         )
-        val stream = info.audioStreams
-            .filter { it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP && it.isUrl }
-            .maxByOrNull { it.averageBitrate }
+        val stream = pickByBitrate(
+            info.audioStreams.filter { it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP && it.isUrl },
+            quality,
+        ) { it.averageBitrate }
             ?: throw IOException("No playable audio found for this song")
 
-        audioUrls[videoId] = CachedUrl(stream.content, now)
+        audioUrls[key] = CachedUrl(stream.content, now)
         return stream.content
     }
 
     /** Drop a cached URL, so the next attempt asks YouTube for a fresh one. */
     fun forget(videoId: String) {
-        audioUrls.remove(videoId)
+        AudioQuality.entries.forEach { audioUrls.remove("$videoId/${it.name}") }
     }
 }

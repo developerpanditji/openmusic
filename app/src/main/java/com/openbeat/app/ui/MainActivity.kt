@@ -39,6 +39,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.openbeat.app.OpenBeatApp
+import com.openbeat.app.data.Playlist
 import com.openbeat.app.data.Song
 import com.openbeat.app.data.ThemeChoice
 import com.openbeat.app.ui.theme.LocalPalette
@@ -78,6 +79,14 @@ private fun AppScreen(
     val liked by player.likedSongs.collectAsStateWithLifecycle()
     val history by player.history.collectAsStateWithLifecycle()
     val theme by player.theme.collectAsStateWithLifecycle()
+    val quality by player.audioQuality.collectAsStateWithLifecycle()
+    val skipSilence by player.skipSilence.collectAsStateWithLifecycle()
+    val playlists by player.playlists.collectAsStateWithLifecycle()
+    // Which Library page is open: null is the overview, otherwise liked songs or a playlist's id.
+    var libraryView by rememberSaveable { mutableStateOf<String?>(null) }
+    // The song being put into a playlist, and whether we are asking for a new playlist's name.
+    var addTo by remember { mutableStateOf<Song?>(null) }
+    var namingFor by remember { mutableStateOf<Song?>(null) }
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
     var playerOpen by rememberSaveable { mutableStateOf(false) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
@@ -113,6 +122,7 @@ private fun AppScreen(
     }
 
     BackHandler(enabled = tab != Tab.HOME) { tab = Tab.HOME }
+    BackHandler(enabled = tab == Tab.LIBRARY && libraryView != null) { libraryView = null }
 
     // The left and right edges taken by a camera cutout or a sideways navigation bar.
     val sides = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
@@ -182,7 +192,22 @@ private fun AppScreen(
                     modifier = modifier,
                 )
                 Tab.LIBRARY ->
-                    LibraryScreen(liked, song?.id, player::play, openMenu, bottom, modifier)
+                    LibraryScreen(
+                        liked = liked,
+                        playlists = playlists,
+                        view = libraryView,
+                        onView = { libraryView = it },
+                        currentSongId = song?.id,
+                        onPlay = player::play,
+                        onMore = { songs, index, playlistId ->
+                            menu = MenuTarget(songs, index, playlistId = playlistId)
+                        },
+                        onCreate = { player.createPlaylist(it) },
+                        onRename = player::renamePlaylist,
+                        onDelete = player::deletePlaylist,
+                        contentPadding = bottom,
+                        modifier = modifier,
+                    )
             }
         }
     }
@@ -217,13 +242,23 @@ private fun AppScreen(
     }
 
     if (settingsOpen) {
-        ChoiceDialog(
-            title = "Appearance",
-            choices = ThemeChoice.entries,
-            selected = theme,
-            label = { it.label },
-            onSelect = player::setTheme,
-            onDismiss = { settingsOpen = false },
+        BackHandler { settingsOpen = false }
+        SettingsScreen(
+            theme = theme,
+            onTheme = player::setTheme,
+            quality = quality,
+            onQuality = player::setAudioQuality,
+            skipSilence = skipSilence,
+            onSkipSilence = player::setSkipSilence,
+            onClearSearches = {
+                player.clearSearches()
+                tell("Search history cleared")
+            },
+            onClearPlays = {
+                player.clearPlays()
+                tell("Play history cleared")
+            },
+            onClose = { settingsOpen = false },
         )
     }
 
@@ -251,6 +286,13 @@ private fun AppScreen(
                     tell("Added to queue")
                 },
                 toggleLike = { player.toggleLike(chosen) },
+                addToPlaylist = { addTo = chosen },
+                removeFromPlaylist = target.playlistId?.let { id ->
+                    {
+                        player.removeFromPlaylist(id, chosen.id)
+                        tell("Removed from playlist")
+                    }
+                },
                 moreByArtist = chosen.artist.takeIf { it.isNotBlank() }?.let { artist ->
                     {
                         playerOpen = false
@@ -262,6 +304,42 @@ private fun AppScreen(
             onDismiss = { menu = null },
         )
     }
+
+    PlaylistSheets(
+        addTo = addTo,
+        namingFor = namingFor,
+        playlists = playlists,
+        onPick = { playlist, song ->
+            player.addToPlaylist(playlist.id, song)
+            tell(if (playlist.songs.any { it.id == song.id }) "Already in ${playlist.name}" else "Added to ${playlist.name}")
+        },
+        onNew = { namingFor = it },
+        onCreate = { name, song ->
+            player.createPlaylist(name, song)
+            tell("Added to a new playlist")
+        },
+        onDismissAdd = { addTo = null },
+        onDismissName = { namingFor = null },
+    )
+}
+
+@Composable
+private fun PlaylistSheets(
+    addTo: Song?,
+    namingFor: Song?,
+    playlists: List<Playlist>,
+    onPick: (Playlist, Song) -> Unit,
+    onNew: (Song) -> Unit,
+    onCreate: (String, Song) -> Unit,
+    onDismissAdd: () -> Unit,
+    onDismissName: () -> Unit,
+) {
+    addTo?.let { song ->
+        AddToPlaylistSheet(song, playlists, onPick = { onPick(it, song) }, onNew = { onNew(song) }, onDismiss = onDismissAdd)
+    }
+    namingFor?.let { song ->
+        NameDialog("New playlist", "", "Create", onDismiss = onDismissName) { onCreate(it, song) }
+    }
 }
 
 /** The list a menu was opened from, so "Play now" can queue the rest of it. */
@@ -270,6 +348,8 @@ private class MenuTarget(
     val index: Int,
     val source: String? = null,
     val isCurrentSong: Boolean = false,
+    /** Set when the menu was opened from inside one of your playlists. */
+    val playlistId: String? = null,
 )
 
 /** Opens the phone's share sheet. */

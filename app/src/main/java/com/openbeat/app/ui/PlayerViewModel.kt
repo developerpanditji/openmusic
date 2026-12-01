@@ -14,6 +14,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.openbeat.app.OpenBeatApp
 import com.openbeat.app.data.Song
+import com.openbeat.app.data.AudioQuality
 import com.openbeat.app.data.ThemeChoice
 import com.openbeat.app.playback.PlaybackService
 import com.openbeat.app.playback.SleepOption
@@ -56,8 +57,27 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     val likedSongs = likedStore.songs
     val history = app.historyStore.history
     val theme = app.settingsStore.theme
+    val audioQuality = app.settingsStore.audioQuality
+    val skipSilence = app.settingsStore.skipSilence
+    val searches = app.searchHistoryStore.searches
+    val playlists = app.playlistStore.playlists
 
     fun setTheme(choice: ThemeChoice) = app.settingsStore.setTheme(choice)
+    fun setAudioQuality(choice: AudioQuality) = app.settingsStore.setAudioQuality(choice)
+    fun setSkipSilence(on: Boolean) = app.settingsStore.setSkipSilence(on)
+    fun clearSearches() = app.searchHistoryStore.clear()
+    fun clearPlays() = app.historyStore.clear()
+
+    /** Makes a playlist and puts [song] in it, if there is one. Returns the playlist's id. */
+    fun createPlaylist(name: String, song: Song? = null): String {
+        val id = app.playlistStore.create(name)
+        if (song != null) app.playlistStore.add(id, song)
+        return id
+    }
+    fun renamePlaylist(id: String, name: String) = app.playlistStore.rename(id, name)
+    fun deletePlaylist(id: String) = app.playlistStore.delete(id)
+    fun addToPlaylist(id: String, song: Song) = app.playlistStore.add(id, song)
+    fun removeFromPlaylist(id: String, songId: String) = app.playlistStore.remove(id, songId)
 
     private val _state = MutableStateFlow(PlayerState())
     val state: StateFlow<PlayerState> = _state.asStateFlow()

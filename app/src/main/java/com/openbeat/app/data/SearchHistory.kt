@@ -25,6 +25,11 @@ class SearchHistoryStore(context: Context) {
         prefs.edit().putString(KEY, JSONArray(updated).toString()).apply()
     }
 
+    fun clear() {
+        _searches.value = emptyList()
+        prefs.edit().remove(KEY).apply()
+    }
+
     private fun load(): List<String> = runCatching {
         val array = JSONArray(prefs.getString(KEY, "[]"))
         List(array.length()) { array.getString(it) }

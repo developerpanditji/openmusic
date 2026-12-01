@@ -62,6 +62,11 @@ class HistoryStore(context: Context) {
         prefs.edit().putString(KEY, array.toString()).apply()
     }
 
+    fun clear() {
+        _history.value = emptyList()
+        prefs.edit().remove(KEY).apply()
+    }
+
     private companion object {
         const val KEY = "plays"
     }

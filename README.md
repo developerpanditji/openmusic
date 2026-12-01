@@ -98,8 +98,8 @@ Stops the music after the time you pick, even if the app is closed.
 </td>
 <td valign="top">
 
-**❤️ Liked songs and history**<br>
-Saved only on your phone. No account, nothing uploaded.
+**📚 Playlists, likes and history**<br>
+Make your own playlists and add songs from any song's menu. Saved only on your phone.
 
 </td>
 </tr>
@@ -112,8 +112,8 @@ Mood buttons, your most played songs and artists, recent plays, and a flowing ro
 </td>
 <td valign="top">
 
-**🎨 Two looks**<br>
-Lilac (light) and Ember (dark), automatic or your choice in Settings.
+**⚙️ Simple settings**<br>
+Theme, audio quality (best or data saver), skip silence, and clearing your history.
 
 </td>
 </tr>
