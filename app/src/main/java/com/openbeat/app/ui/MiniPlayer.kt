@@ -58,7 +58,7 @@ fun MiniPlayer(
                         song.title,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.titleSmall,
                     )
                     Text(
                         state.error ?: song.artist,

@@ -6,25 +6,34 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.openbeat.app.OpenBeatApp
+import com.openbeat.app.data.Song
+import com.openbeat.app.ui.theme.LocalPalette
 import com.openbeat.app.ui.theme.OpenBeatTheme
 import com.openbeat.app.ui.theme.isDark
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -60,12 +69,32 @@ private fun AppScreen(
     val song = state.song
     // Remembers each tab's scroll position while you are on another one.
     val tabStates = rememberSaveableStateHolder()
+    // The list and position of the song whose menu is open.
+    var menu by remember { mutableStateOf<Pair<List<Song>, Int>?>(null) }
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val openMenu = { songs: List<Song>, index: Int -> menu = songs to index }
+
+    fun tell(message: String) {
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            snackbar.showSnackbar(message)
+        }
+    }
 
     BackHandler(enabled = tab != Tab.HOME) { tab = Tab.HOME }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            Column(Modifier.navigationBarsPadding()) {
+            // Fades the list out behind the floating bars, so text doesn't peek between them.
+            val background = LocalPalette.current.background
+            val fade = Brush.verticalGradient(
+                0f to background.copy(alpha = 0f),
+                0.45f to background.copy(alpha = 0.92f),
+                1f to background,
+            )
+            Column(Modifier.background(fade).navigationBarsPadding()) {
                 if (song != null) {
                     MiniPlayer(
                         song = song,
@@ -88,8 +117,10 @@ private fun AppScreen(
         tabStates.SaveableStateProvider(tab) {
             when (tab) {
                 Tab.HOME -> CenteredMessage("Home is coming next.", modifier)
-                Tab.SEARCH -> SearchScreen(search, song?.id, player::play, bottom, modifier)
-                Tab.LIBRARY -> LibraryScreen(liked, song?.id, player::play, bottom, modifier)
+                Tab.SEARCH ->
+                    SearchScreen(search, song?.id, player::play, openMenu, bottom, modifier)
+                Tab.LIBRARY ->
+                    LibraryScreen(liked, song?.id, player::play, openMenu, bottom, modifier)
             }
         }
     }
@@ -108,6 +139,28 @@ private fun AppScreen(
             onSeek = player::seekTo,
             onRetry = player::retry,
             onToggleLike = { player.toggleLike(song) },
+        )
+    }
+
+    menu?.let { (songs, index) ->
+        val chosen = songs[index]
+        SongMenuSheet(
+            song = chosen,
+            isLiked = liked.any { it.id == chosen.id },
+            actions = SongActions(
+                playNow = { player.play(songs, index) },
+                playNext = {
+                    player.playNext(chosen)
+                    tell("Plays next")
+                },
+                addToQueue = {
+                    player.addToQueue(chosen)
+                    tell("Added to queue")
+                },
+                toggleLike = { player.toggleLike(chosen) },
+                moreByArtist = null,
+            ),
+            onDismiss = { menu = null },
         )
     }
 }

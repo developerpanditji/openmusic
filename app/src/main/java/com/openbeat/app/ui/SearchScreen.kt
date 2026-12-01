@@ -36,6 +36,7 @@ fun SearchScreen(
     viewModel: SearchViewModel,
     currentSongId: String?,
     onPlay: (List<Song>, Int) -> Unit,
+    onMore: (List<Song>, Int) -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
@@ -72,7 +73,14 @@ fun SearchScreen(
 
         LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = contentPadding) {
             itemsIndexed(state.songs, key = { _, song -> song.id }) { index, song ->
-                SongRow(song, isCurrent = song.id == currentSongId) {
+                SongRow(
+                    song,
+                    isCurrent = song.id == currentSongId,
+                    onMore = {
+                        focus.clearFocus()
+                        onMore(state.songs, index)
+                    },
+                ) {
                     focus.clearFocus()
                     onPlay(state.songs, index)
                 }

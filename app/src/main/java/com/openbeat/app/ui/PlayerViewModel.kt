@@ -15,6 +15,10 @@ import androidx.media3.session.SessionToken
 import com.openbeat.app.OpenBeatApp
 import com.openbeat.app.data.Song
 import com.openbeat.app.playback.PlaybackService
+import com.openbeat.app.playback.nextInsertIndex
+import com.openbeat.app.playback.queueId
+import com.openbeat.app.playback.queueKeys
+import com.openbeat.app.playback.source
 import com.openbeat.app.playback.toMediaItem
 import com.openbeat.app.playback.toSong
 import kotlinx.coroutines.delay
@@ -24,6 +28,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.launch
 
+/** One entry in the queue. [key] stays with the entry when the queue is reordered. */
+data class QueueItem(val key: String, val index: Int, val song: Song)
+
 data class PlayerState(
     val song: Song? = null,
     /** True when the main button should show "pause". */
@@ -32,6 +39,10 @@ data class PlayerState(
     val positionMs: Long = 0,
     val durationMs: Long = 0,
     val error: String? = null,
+    val queue: List<QueueItem> = emptyList(),
+    val currentIndex: Int = 0,
+    /** Where the current song was picked from, such as "From search: bhajan". */
+    val source: String? = null,
 )
 
 /** The screens' connection to [PlaybackService]. */
@@ -43,6 +54,9 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     private val _state = MutableStateFlow(PlayerState())
     val state: StateFlow<PlayerState> = _state.asStateFlow()
 
+    /** Rebuilt only when the queue changes, not on every position update. */
+    private var queue = emptyList<QueueItem>()
+
     private val controllerFuture = MediaController.Builder(
         application,
         SessionToken(application, ComponentName(application, PlaybackService::class.java)),
@@ -51,8 +65,12 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     init {
         viewModelScope.launch {
             val controller = controllerFuture.await()
+            queue = readQueue(controller)
             controller.addListener(object : Player.Listener {
-                override fun onEvents(player: Player, events: Player.Events) = publish(player)
+                override fun onEvents(player: Player, events: Player.Events) {
+                    if (events.contains(Player.EVENT_TIMELINE_CHANGED)) queue = readQueue(player)
+                    publish(player)
+                }
             })
             // The position has no change events, so check it twice a second.
             while (true) {
@@ -63,10 +81,39 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     /** Play [songs] as the queue, starting with the one at [index]. */
-    fun play(songs: List<Song>, index: Int) = withController {
-        it.setMediaItems(songs.map { song -> song.toMediaItem() }, index, 0)
+    fun play(songs: List<Song>, index: Int, source: String? = null) = withController {
+        it.setMediaItems(songs.map { song -> song.toMediaItem(source) }, index, 0)
         it.prepare()
         it.play()
+    }
+
+    fun playNext(song: Song) = withController {
+        if (it.mediaItemCount == 0) {
+            play(listOf(song), 0)
+        } else {
+            val position = nextInsertIndex(it.currentMediaItemIndex, it.mediaItemCount)
+            it.addMediaItem(position, song.toMediaItem())
+        }
+    }
+
+    fun addToQueue(song: Song) = withController {
+        if (it.mediaItemCount == 0) play(listOf(song), 0) else it.addMediaItem(song.toMediaItem())
+    }
+
+    fun jumpTo(index: Int) = withController {
+        if (index !in 0 until it.mediaItemCount) return@withController
+        it.seekTo(index, 0)
+        it.prepare()
+        it.play()
+    }
+
+    fun moveInQueue(from: Int, to: Int) = withController {
+        val range = 0 until it.mediaItemCount
+        if (from in range && to in range) it.moveMediaItem(from, to)
+    }
+
+    fun removeFromQueue(index: Int) = withController {
+        if (index in 0 until it.mediaItemCount) it.removeMediaItem(index)
     }
 
     fun togglePlayPause() = withController { Util.handlePlayPauseButtonAction(it) }
@@ -98,8 +145,15 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch { action(controllerFuture.await()) }
     }
 
+    private fun readQueue(player: Player): List<QueueItem> {
+        val items = List(player.mediaItemCount) { player.getMediaItemAt(it) }
+        val keys = queueKeys(items.map { it.queueId })
+        return items.mapIndexed { index, item -> QueueItem(keys[index], index, item.toSong()) }
+    }
+
     private fun publish(player: Player) {
-        val song = player.currentMediaItem?.toSong()
+        val item = player.currentMediaItem
+        val song = item?.toSong()
         val duration = player.duration.takeIf { it != C.TIME_UNSET && it > 0 }
             ?: ((song?.durationSeconds ?: 0) * 1000)
         _state.value = PlayerState(
@@ -109,6 +163,9 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             positionMs = player.currentPosition.coerceAtLeast(0),
             durationMs = duration,
             error = player.playerError?.let { errorMessage(it) },
+            queue = queue,
+            currentIndex = player.currentMediaItemIndex,
+            source = item?.source,
         )
     }
 

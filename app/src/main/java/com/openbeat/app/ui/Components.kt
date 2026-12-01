@@ -1,8 +1,9 @@
 package com.openbeat.app.ui
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
@@ -31,6 +33,7 @@ import coil3.compose.AsyncImage
 import com.openbeat.app.R
 import com.openbeat.app.data.Song
 import com.openbeat.app.data.formatTime
+import com.openbeat.app.ui.theme.LocalPalette
 
 /** Album art, with a music note behind it while loading or if there is none. */
 @Composable
@@ -69,16 +72,22 @@ fun IconAction(
     }
 }
 
+/** A song in a list. The one that is playing gets a coloured background. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun SongRow(song: Song, isCurrent: Boolean, onClick: () -> Unit) {
+fun SongRow(song: Song, isCurrent: Boolean, onMore: (() -> Unit)? = null, onClick: () -> Unit) {
+    val palette = LocalPalette.current
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 8.dp, vertical = 2.dp)
+            .clip(RoundedCornerShape(22.dp))
+            .background(if (isCurrent) palette.bar else Color.Transparent)
+            .combinedClickable(onClick = onClick, onLongClick = onMore)
+            .padding(start = 8.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Artwork(song.thumbnailUrl, Modifier.size(56.dp))
+        Artwork(song.thumbnailUrl, Modifier.size(52.dp))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
@@ -86,30 +95,27 @@ fun SongRow(song: Song, isCurrent: Boolean, onClick: () -> Unit) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodyLarge,
-                color = if (isCurrent) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.onSurface
-                },
+                color = if (isCurrent) palette.accent else palette.text,
             )
             Text(
-                song.artist,
+                songSubtitle(song),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (isCurrent) palette.barMuted else palette.muted,
             )
         }
-        if (song.durationSeconds > 0) {
-            Spacer(Modifier.width(12.dp))
-            Text(
-                formatTime(song.durationSeconds),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        if (onMore != null) {
+            IconAction(R.drawable.ic_more, "Options for ${song.title}", onMore)
         }
     }
 }
+
+/** "Artist · 3:45" */
+fun songSubtitle(song: Song): String = listOfNotNull(
+    song.artist.ifBlank { null },
+    if (song.durationSeconds > 0) formatTime(song.durationSeconds) else null,
+).joinToString(" · ")
 
 /** A message in the middle of an otherwise empty screen. */
 @Composable

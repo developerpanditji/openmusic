@@ -19,6 +19,7 @@ fun LibraryScreen(
     songs: List<Song>,
     currentSongId: String?,
     onPlay: (List<Song>, Int) -> Unit,
+    onMore: (List<Song>, Int) -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
@@ -36,7 +37,11 @@ fun LibraryScreen(
         } else {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
                 itemsIndexed(songs, key = { _, song -> song.id }) { index, song ->
-                    SongRow(song, isCurrent = song.id == currentSongId) { onPlay(songs, index) }
+                    SongRow(
+                        song,
+                        isCurrent = song.id == currentSongId,
+                        onMore = { onMore(songs, index) },
+                    ) { onPlay(songs, index) }
                 }
             }
         }
