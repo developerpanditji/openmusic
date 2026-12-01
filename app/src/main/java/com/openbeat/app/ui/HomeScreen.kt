@@ -57,7 +57,16 @@ private val MOODS = listOf("Bhajan", "Punjabi", "Lo-fi", "Workout")
 fun greeting(hour: Int): String = when (hour) {
     in 5..11 -> "Good morning"
     in 12..16 -> "Good afternoon"
-    else -> "Good evening"
+    in 17..20 -> "Good evening"
+    else -> "Good night"
+}
+
+/** The same greeting in Hindi, for the same hours. */
+fun greetingHindi(hour: Int): String = when (hour) {
+    in 5..11 -> "सुप्रभात"
+    in 12..16 -> "शुभ दोपहर"
+    in 17..20 -> "शुभ संध्या"
+    else -> "शुभ रात्रि"
 }
 
 /** One of the shortcuts at the top of Home. */
@@ -71,7 +80,7 @@ private class Shortcut(
 @Composable
 fun HomeScreen(
     history: List<PlayedSong>,
-    showMantras: Boolean,
+    topLine: TopLine,
     currentSongId: String?,
     onSearch: (String) -> Unit,
     onOpenLibrary: () -> Unit,
@@ -118,7 +127,7 @@ fun HomeScreen(
 
     LazyColumn(modifier.fillMaxSize(), contentPadding = contentPadding) {
         item(key = "top") {
-            // The greeting first; then the mantras flow here until the app is closed.
+            // English greeting, then Hindi, then the mantras flow here until the app is closed.
             Box(
                 Modifier
                     .fillMaxWidth()
@@ -127,14 +136,12 @@ fun HomeScreen(
                     .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 8.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {
-                Crossfade(showMantras, animationSpec = tween(1200), label = "greeting") { mantras ->
-                    if (mantras) {
-                        MantraFlow()
-                    } else {
-                        Text(
-                            greeting(LocalTime.now().hour),
-                            style = MaterialTheme.typography.headlineMedium,
-                        )
+                Crossfade(topLine, animationSpec = tween(1200), label = "greeting") { line ->
+                    val hour = LocalTime.now().hour
+                    when (line) {
+                        TopLine.ENGLISH -> Text(greeting(hour), style = MaterialTheme.typography.headlineMedium)
+                        TopLine.HINDI -> Text(greetingHindi(hour), style = MaterialTheme.typography.headlineMedium)
+                        TopLine.MANTRAS -> MantraFlow()
                     }
                 }
             }

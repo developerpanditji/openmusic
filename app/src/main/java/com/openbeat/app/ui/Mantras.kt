@@ -1,9 +1,13 @@
 package com.openbeat.app.ui
 
-/** The mantras shown at the top of Home, after the greeting. */
+/** What the top of Home shows, in order: English greeting, Hindi greeting, then the mantras. */
+enum class TopLine { ENGLISH, HINDI, MANTRAS }
+
+/** The mantras shown at the top of Home, after the greetings. */
 object Mantras {
-    /** How long the greeting stays before the mantras start to flow. */
-    const val GREETING_MILLIS = 30_000L
+    /** How long the English greeting stays, then the Hindi one, before the mantras flow. */
+    const val ENGLISH_MILLIS = 10_000L
+    const val HINDI_MILLIS = 10_000L
 
     val ALL = listOf(
         "ॐ श्री गणेशाय नमः॥",

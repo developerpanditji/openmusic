@@ -31,7 +31,9 @@ class MantraTest {
     }
 
     @Test
-    fun theGreetingStaysForThirtySecondsFirst() {
-        assertEquals(30_000L, Mantras.GREETING_MILLIS)
+    fun englishGreetingThenHindiThenMantras() {
+        assertEquals(10_000L, Mantras.ENGLISH_MILLIS)
+        assertEquals(10_000L, Mantras.HINDI_MILLIS)
+        assertEquals(listOf(TopLine.ENGLISH, TopLine.HINDI, TopLine.MANTRAS), TopLine.values().toList())
     }
 }

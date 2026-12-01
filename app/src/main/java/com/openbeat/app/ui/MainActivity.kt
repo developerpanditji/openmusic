@@ -81,12 +81,16 @@ private fun AppScreen(
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
     var playerOpen by rememberSaveable { mutableStateOf(false) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
-    // The greeting shows first, then the mantras take its place until the app is closed.
-    var showMantras by rememberSaveable { mutableStateOf(false) }
+    // English greeting, then Hindi, then the mantras until the app is closed.
+    var topLine by rememberSaveable { mutableStateOf(TopLine.ENGLISH) }
     LaunchedEffect(Unit) {
-        if (!showMantras) {
-            delay(Mantras.GREETING_MILLIS)
-            showMantras = true
+        if (topLine == TopLine.ENGLISH) {
+            delay(Mantras.ENGLISH_MILLIS)
+            topLine = TopLine.HINDI
+        }
+        if (topLine == TopLine.HINDI) {
+            delay(Mantras.HINDI_MILLIS)
+            topLine = TopLine.MANTRAS
         }
     }
     val context = LocalContext.current
@@ -155,7 +159,7 @@ private fun AppScreen(
             when (tab) {
                 Tab.HOME -> HomeScreen(
                     history = history,
-                    showMantras = showMantras,
+                    topLine = topLine,
                     currentSongId = song?.id,
                     onSearch = {
                         tab = Tab.SEARCH
