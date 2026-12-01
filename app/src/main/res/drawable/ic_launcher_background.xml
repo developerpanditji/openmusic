@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="#5B2EDB" />
+    <!-- The navy of the logo picture, in case a launcher shows a gap around it. -->
+    <solid android:color="#161B3E" />
 </shape>

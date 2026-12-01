@@ -1,5 +1,7 @@
 # OpenMusic
 
+<p align="center"><img src="docs/logo.png" alt="OpenMusic logo" width="320"></p>
+
 A small, free, ad-free Android music player for personal use. It searches YouTube Music
 and plays songs using [NewPipe Extractor](https://github.com/TeamNewPipe/NewPipeExtractor).
 
