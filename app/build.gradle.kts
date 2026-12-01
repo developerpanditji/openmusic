@@ -77,4 +77,6 @@ dependencies {
     implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.27.1")
 
     testImplementation("junit:junit:4.13.2")
+    // The org.json built into Android is empty in tests on a computer.
+    testImplementation("org.json:json:20260814")
 }

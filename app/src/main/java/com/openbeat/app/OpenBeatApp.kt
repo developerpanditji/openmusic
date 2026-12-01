@@ -1,7 +1,9 @@
 package com.openbeat.app
 
 import android.app.Application
+import com.openbeat.app.data.HistoryStore
 import com.openbeat.app.data.LikedStore
+import com.openbeat.app.data.SearchHistoryStore
 import com.openbeat.app.extractor.OkHttpDownloader
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.localization.ContentCountry
@@ -10,6 +12,8 @@ import java.util.Locale
 
 class OpenBeatApp : Application() {
     val likedStore by lazy { LikedStore(this) }
+    val historyStore by lazy { HistoryStore(this) }
+    val searchHistoryStore by lazy { SearchHistoryStore(this) }
 
     override fun onCreate() {
         super.onCreate()
