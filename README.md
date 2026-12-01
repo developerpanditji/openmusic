@@ -39,7 +39,7 @@
 <h3>ॐ नमः शिवाय॥</h3>
 <h3>ॐ श्री हनुमते नमः॥</h3>
 
-<img src="docs/dharma-flag.png" alt="Jai Shri Ram flag" width="200">
+<img src="docs/sun.jpg" alt="वीर भोग्या वसुंधरा" width="360">
 
 </div>
 
