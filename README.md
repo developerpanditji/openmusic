@@ -59,6 +59,18 @@ To install it on a connected phone:
    also start it with **Run workflow**.
 3. Open the finished run and download the **app-debug.apk** artifact (it arrives as a zip).
 
+### Publishing a release (direct APK download)
+
+Raise `versionCode` and `versionName` in `app/build.gradle.kts`, commit and push, then:
+
+```powershell
+git tag v1.1
+git push origin v1.1
+```
+
+The workflow builds the app and creates a **Release** with `OpenMusic-v1.1.apk` attached.
+Find it under the repository's **Releases** page, tap the `.apk` and install it.
+
 ## Sharing with friends and sending updates
 
 Send them the APK. Their phone will ask to allow installing from that source.
