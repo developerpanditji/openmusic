@@ -8,11 +8,14 @@ It is meant to be shared as an APK with friends, not published to an app store.
 
 ## What it does
 
-- Search for songs, with "Load more"
+- Home with mood buttons, shortcuts to your most played songs and artists, and recent plays
+- Search for songs, with "Load more" and your recent searches
 - Tap a song to play it; the rest of the list becomes the queue
+- Song menu: play next, add to queue, like, more by this artist
+- Player with a queue you can reorder, a sleep timer and sharing
 - Keeps playing in the background, with notification and lock screen controls
-- Mini player and full player with a seek bar
-- Liked songs, stored only on your phone
+- Light (Lilac) and dark (Ember) looks that follow your phone, or pick one in Settings
+- Liked songs and history, stored only on your phone
 - Shows a message and a Retry button when a song can't be loaded
 
 Needs Android 8.0 or newer.
@@ -113,8 +116,9 @@ All code is in `app/src/main/java/com/openbeat/app/`.
 | `OpenBeatApp.kt` | Starts NewPipe Extractor |
 | `extractor/` | Search, finding audio URLs, and the request tweaks YouTube needs |
 | `playback/` | The background player service |
-| `data/` | The `Song` type and the liked songs storage |
+| `data/` | The `Song` type and everything saved on the phone |
 | `ui/` | The screens |
+| `ui/theme/` | The Lilac and Ember colours and the font |
 
 To rename the app, change `app_name` in `app/src/main/res/values/strings.xml`. Leave
 `applicationId` alone once friends have installed it, or it counts as a different app.
@@ -122,3 +126,5 @@ To rename the app, change `app_name` in `app/src/main/res/values/strings.xml`. L
 ## License
 
 [GPL-3.0](LICENSE), as required by NewPipe Extractor.
+
+The Manrope font is under the [SIL Open Font License](licenses/Manrope-OFL.txt).
