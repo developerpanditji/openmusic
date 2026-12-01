@@ -4,19 +4,26 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -116,6 +123,33 @@ fun songSubtitle(song: Song): String = listOfNotNull(
     song.artist.ifBlank { null },
     if (song.durationSeconds > 0) formatTime(song.durationSeconds) else null,
 ).joinToString(" · ")
+
+/** Rounded buttons in a row that can be scrolled sideways. */
+@Composable
+fun ChipRow(labels: List<String>, onClick: (String) -> Unit) {
+    val palette = LocalPalette.current
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items(labels) { label ->
+            Surface(
+                onClick = { onClick(label) },
+                shape = CircleShape,
+                color = palette.surface,
+                contentColor = palette.text,
+                modifier = Modifier.padding(vertical = 4.dp),
+            ) {
+                Box(
+                    Modifier.heightIn(min = 44.dp).padding(horizontal = 18.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                }
+            }
+        }
+    }
+}
 
 /** A message in the middle of an otherwise empty screen. */
 @Composable

@@ -69,11 +69,13 @@ private fun AppScreen(
     val song = state.song
     // Remembers each tab's scroll position while you are on another one.
     val tabStates = rememberSaveableStateHolder()
-    // The list and position of the song whose menu is open.
-    var menu by remember { mutableStateOf<Pair<List<Song>, Int>?>(null) }
+    // The song whose menu is open.
+    var menu by remember { mutableStateOf<MenuTarget?>(null) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val openMenu = { songs: List<Song>, index: Int -> menu = songs to index }
+    val openMenu = { songs: List<Song>, index: Int -> menu = MenuTarget(songs, index) }
+
+    fun searchSource() = "From search: ${search.state.value.text}"
 
     fun tell(message: String) {
         scope.launch {
@@ -117,8 +119,16 @@ private fun AppScreen(
         tabStates.SaveableStateProvider(tab) {
             when (tab) {
                 Tab.HOME -> CenteredMessage("Home is coming next.", modifier)
-                Tab.SEARCH ->
-                    SearchScreen(search, song?.id, player::play, openMenu, bottom, modifier)
+                Tab.SEARCH -> SearchScreen(
+                    viewModel = search,
+                    currentSongId = song?.id,
+                    onPlay = { songs, index -> player.play(songs, index, searchSource()) },
+                    onMore = { songs, index ->
+                        menu = MenuTarget(songs, index, searchSource())
+                    },
+                    contentPadding = bottom,
+                    modifier = modifier,
+                )
                 Tab.LIBRARY ->
                     LibraryScreen(liked, song?.id, player::play, openMenu, bottom, modifier)
             }
@@ -142,13 +152,13 @@ private fun AppScreen(
         )
     }
 
-    menu?.let { (songs, index) ->
-        val chosen = songs[index]
+    menu?.let { target ->
+        val chosen = target.songs[target.index]
         SongMenuSheet(
             song = chosen,
             isLiked = liked.any { it.id == chosen.id },
             actions = SongActions(
-                playNow = { player.play(songs, index) },
+                playNow = { player.play(target.songs, target.index, target.source) },
                 playNext = {
                     player.playNext(chosen)
                     tell("Plays next")
@@ -158,9 +168,18 @@ private fun AppScreen(
                     tell("Added to queue")
                 },
                 toggleLike = { player.toggleLike(chosen) },
-                moreByArtist = null,
+                moreByArtist = chosen.artist.takeIf { it.isNotBlank() }?.let { artist ->
+                    {
+                        playerOpen = false
+                        tab = Tab.SEARCH
+                        search.search(artist)
+                    }
+                },
             ),
             onDismiss = { menu = null },
         )
     }
 }
+
+/** The list a menu was opened from, so "Play now" can queue the rest of it. */
+private class MenuTarget(val songs: List<Song>, val index: Int, val source: String? = null)
