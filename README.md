@@ -29,6 +29,20 @@
 
 ---
 
+<div align="center">
+
+<img src="docs/swastik.png" alt="Swastik" width="120">
+
+<h3>ॐ श्री गणेशाय नमः॥</h3>
+<h3>ॐ ऐं ह्रीं क्लीं चामुण्डायै विच्चे॥</h3>
+<h3>ॐ नमो भगवते वासुदेवाय॥</h3>
+<h3>ॐ नमः शिवाय॥</h3>
+<h3>ॐ श्री हनुमते नमः॥</h3>
+
+</div>
+
+---
+
 ## 📸 Screenshots
 
 <div align="center">
@@ -274,7 +288,7 @@ The Manrope font is under the [SIL Open Font License](licenses/Manrope-OFL.txt).
 
 <div align="center">
 
-<br>
+<img src="docs/dharma-flag.png" alt="Flag of Sanatan Dharma" width="180">
 
 Made with ♥ and a lot of bhajans · [GPL-3.0](LICENSE) · [Back to top](#)
 
