@@ -1,0 +1,123 @@
+package com.openbeat.app.playback
+
+import android.app.PendingIntent
+import android.content.Intent
+import android.util.Log
+import androidx.annotation.OptIn
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.ResolvingDataSource
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.session.DefaultMediaNotificationProvider
+import androidx.media3.session.MediaSession
+import androidx.media3.session.MediaSessionService
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
+import com.openbeat.app.R
+import com.openbeat.app.extractor.YouTubeMusic
+import com.openbeat.app.extractor.streamRequest
+import com.openbeat.app.ui.MainActivity
+import java.io.IOException
+
+private const val TAG = "OpenBeat"
+
+/** Plays music in the background and provides the notification and lock screen controls. */
+@OptIn(UnstableApi::class)
+class PlaybackService : MediaSessionService() {
+    private var session: MediaSession? = null
+
+    override fun onCreate() {
+        super.onCreate()
+
+        val http = DefaultHttpDataSource.Factory()
+            .setAllowCrossProtocolRedirects(true)
+            .setKeepPostFor302Redirects(true)
+        val dataSource = ResolvingDataSource.Factory(http) { resolve(it) }
+
+        val player = ExoPlayer.Builder(this)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(this).setDataSourceFactory(dataSource))
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(C.USAGE_MEDIA)
+                    .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+                    .build(),
+                /* handleAudioFocus = */ true,
+            )
+            .setHandleAudioBecomingNoisy(true) // pause when headphones are unplugged
+            .setWakeMode(C.WAKE_MODE_NETWORK)
+            .build()
+
+        player.addListener(object : Player.Listener {
+            override fun onPlayerError(error: PlaybackException) {
+                Log.e(TAG, "Playback failed: ${error.errorCodeName}", error)
+                // The URL may have expired or been refused. Get a new one on retry.
+                player.currentMediaItem?.let { YouTubeMusic.forget(it.mediaId) }
+            }
+        })
+
+        val openApp = PendingIntent.getActivity(
+            this,
+            0,
+            Intent(this, MainActivity::class.java),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
+        session = MediaSession.Builder(this, player)
+            .setSessionActivity(openApp)
+            .setCallback(SessionCallback)
+            .build()
+
+        setMediaNotificationProvider(
+            DefaultMediaNotificationProvider.Builder(this).build()
+                .apply { setSmallIcon(R.drawable.ic_music_note) },
+        )
+    }
+
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo) = session
+
+    override fun onDestroy() {
+        session?.run {
+            player.release()
+            release()
+        }
+        session = null
+        super.onDestroy()
+    }
+
+    /** Turns ytm://<videoId> into the real stream request. Runs on a loading thread. */
+    private fun resolve(spec: DataSpec): DataSpec {
+        if (spec.uri.scheme != SONG_SCHEME) return spec
+        val videoId = spec.uri.authority ?: throw IOException("Bad song address: ${spec.uri}")
+        val request = try {
+            streamRequest(YouTubeMusic.audioUrl(videoId))
+        } catch (e: Exception) {
+            Log.e(TAG, "Could not get the stream for $videoId", e)
+            throw IOException(e.message ?: "Could not load this song", e)
+        }
+
+        val builder = spec.buildUpon()
+            .setUri(request.url)
+            .setHttpRequestHeaders(spec.httpRequestHeaders + request.headers)
+        request.postBody?.let {
+            builder.setHttpMethod(DataSpec.HTTP_METHOD_POST).setHttpBody(it)
+        }
+        return builder.build()
+    }
+
+    private object SessionCallback : MediaSession.Callback {
+        // Songs sent by the app arrive without their address, so add it back.
+        override fun onAddMediaItems(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            mediaItems: List<MediaItem>,
+        ): ListenableFuture<List<MediaItem>> = Futures.immediateFuture(
+            mediaItems.map { it.buildUpon().setUri(songUri(it.mediaId)).build() },
+        )
+    }
+}

@@ -1,0 +1,5 @@
+# The Linux build on GitHub needs gradlew with Unix line endings.
+gradlew text eol=lf
+*.bat text eol=crlf
+*.jar binary
+*.keystore binary
