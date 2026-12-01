@@ -3,16 +3,20 @@ package com.openbeat.app.ui
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -27,8 +31,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.openbeat.app.R
 import com.openbeat.app.data.AudioQuality
@@ -91,6 +98,9 @@ fun SettingsScreen(
                 color = palette.muted,
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
             )
+
+            Section("Developers")
+            Developers()
             Spacer(Modifier.padding(bottom = 32.dp))
         }
     }
@@ -153,3 +163,30 @@ private fun Setting(
 
 private fun Context.versionName(): String =
     runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull() ?: "?"
+
+/** Who made the app: two photos, then the name in Hindi and in English. */
+@Composable
+private fun Developers() {
+    val palette = LocalPalette.current
+    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp)) {
+        Image(
+            painterResource(R.drawable.developer_photo),
+            contentDescription = "Mradul Mishra",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(24.dp)),
+        )
+        Spacer(Modifier.height(12.dp))
+        Image(
+            painterResource(R.drawable.developer_family),
+            contentDescription = "Mradul Mishra with family",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(24.dp)),
+        )
+        Spacer(Modifier.height(20.dp))
+        Text("मृदुल मिश्रा", style = MaterialTheme.typography.headlineSmall)
+        Text("दीतिनंदन और सुशीलनंदन", style = MaterialTheme.typography.bodyLarge, color = palette.muted)
+        Spacer(Modifier.height(12.dp))
+        Text("Mradul Mishra", style = MaterialTheme.typography.titleLarge)
+        Text("Son of Deeti and Sushil", style = MaterialTheme.typography.bodyLarge, color = palette.muted)
+    }
+}
