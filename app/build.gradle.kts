@@ -80,6 +80,7 @@ dependencies {
     implementation("sh.calvin.reorderable:reorderable:3.1.0")
 
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
     // The org.json built into Android is empty in tests on a computer.
     testImplementation("org.json:json:20260814")
 }

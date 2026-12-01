@@ -6,6 +6,8 @@ import com.openbeat.app.data.LikedStore
 import com.openbeat.app.data.SearchHistoryStore
 import com.openbeat.app.data.SettingsStore
 import com.openbeat.app.extractor.OkHttpDownloader
+import com.openbeat.app.playback.SleepTimer
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.localization.ContentCountry
 import org.schabi.newpipe.extractor.localization.Localization
@@ -16,6 +18,9 @@ class OpenBeatApp : Application() {
     val historyStore by lazy { HistoryStore(this) }
     val searchHistoryStore by lazy { SearchHistoryStore(this) }
     val settingsStore by lazy { SettingsStore(this) }
+
+    /** Set while the playback service is running. */
+    val sleepTimer = MutableStateFlow<SleepTimer?>(null)
 
     override fun onCreate() {
         super.onCreate()

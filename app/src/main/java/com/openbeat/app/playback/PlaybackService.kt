@@ -25,6 +25,10 @@ import com.openbeat.app.R
 import com.openbeat.app.extractor.YouTubeMusic
 import com.openbeat.app.extractor.streamRequest
 import com.openbeat.app.ui.MainActivity
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import java.io.IOException
 
 private const val TAG = "OpenBeat"
@@ -33,6 +37,7 @@ private const val TAG = "OpenBeat"
 @OptIn(UnstableApi::class)
 class PlaybackService : MediaSessionService() {
     private var session: MediaSession? = null
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     override fun onCreate() {
         super.onCreate()
@@ -55,9 +60,28 @@ class PlaybackService : MediaSessionService() {
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
 
-        val history = (application as OpenBeatApp).historyStore
+        val app = application as OpenBeatApp
+        val timer = SleepTimer(
+            scope = scope,
+            pause = player::pause,
+            pauseAtSongEnd = { player.pauseAtEndOfMediaItems = it },
+        )
+        app.sleepTimer.value = timer
+
+        val history = app.historyStore
         val recorder = PlayRecorder()
         player.addListener(object : Player.Listener {
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) {
+                    timer.onSongEndReached()
+                }
+            }
+
+            // The last song in the queue ends this way instead.
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_ENDED) timer.onSongEndReached()
+            }
+
             // Recorded here, not on a screen, so songs played in the background count too.
             override fun onEvents(player: Player, events: Player.Events) {
                 val item = player.currentMediaItem
@@ -93,6 +117,10 @@ class PlaybackService : MediaSessionService() {
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo) = session
 
     override fun onDestroy() {
+        val app = application as OpenBeatApp
+        app.sleepTimer.value?.set(SleepOption.OFF)
+        app.sleepTimer.value = null
+        scope.cancel()
         session?.run {
             player.release()
             release()

@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import com.openbeat.app.R
 import com.openbeat.app.data.Song
 import com.openbeat.app.data.formatTime
+import com.openbeat.app.playback.SleepOption
 import com.openbeat.app.ui.theme.LocalPalette
 
 @Composable
@@ -62,9 +63,11 @@ fun PlayerScreen(
     onJump: (Int) -> Unit,
     onMove: (Int, Int) -> Unit,
     onRemove: (Int) -> Unit,
+    onSleep: (SleepOption) -> Unit,
 ) {
     val palette = LocalPalette.current
     var queueOpen by rememberSaveable { mutableStateOf(false) }
+    var sleepOpen by rememberSaveable { mutableStateOf(false) }
     // Small screens only have room to show one coming song.
     val previewRows = if (LocalConfiguration.current.screenHeightDp >= 700) 2 else 1
 
@@ -184,6 +187,13 @@ fun PlayerScreen(
                     Modifier.fillMaxWidth().padding(vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    val sleeping = state.sleep != SleepOption.OFF
+                    PlayerButton(
+                        R.drawable.ic_moon,
+                        if (sleeping) state.sleep.label else "Sleep",
+                        { sleepOpen = true },
+                        active = sleeping,
+                    )
                     PlayerButton(R.drawable.ic_share, "Share", onShare)
                 }
             }
@@ -204,16 +214,36 @@ fun PlayerScreen(
             onDismiss = { queueOpen = false },
         )
     }
+
+    if (sleepOpen) {
+        ChoiceDialog(
+            title = "Sleep timer",
+            choices = SleepOption.entries,
+            selected = state.sleep,
+            label = { it.label },
+            onSelect = {
+                onSleep(it)
+                sleepOpen = false
+            },
+            onDismiss = { sleepOpen = false },
+        )
+    }
 }
 
 /** One of the rounded buttons under the playback controls. */
 @Composable
-private fun RowScope.PlayerButton(@DrawableRes icon: Int, label: String, onClick: () -> Unit) {
+private fun RowScope.PlayerButton(
+    @DrawableRes icon: Int,
+    label: String,
+    onClick: () -> Unit,
+    active: Boolean = false,
+) {
+    val palette = LocalPalette.current
     Surface(
         onClick = onClick,
         shape = CircleShape,
-        color = LocalPalette.current.playerButton,
-        contentColor = LocalPalette.current.text,
+        color = if (active) palette.accent else palette.playerButton,
+        contentColor = if (active) palette.onAccent else palette.text,
         modifier = Modifier.weight(1f),
     ) {
         Row(

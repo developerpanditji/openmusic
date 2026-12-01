@@ -180,6 +180,7 @@ private fun AppScreen(
                 if (state.queue.size <= 1) playerOpen = false
                 player.removeFromQueue(it)
             },
+            onSleep = player::setSleep,
         )
     }
 

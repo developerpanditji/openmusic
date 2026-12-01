@@ -18,16 +18,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,7 +33,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.openbeat.app.R
@@ -171,7 +166,14 @@ fun HomeScreen(
     }
 
     if (settingsOpen) {
-        ThemeDialog(theme, onTheme) { settingsOpen = false }
+        ChoiceDialog(
+            title = "Appearance",
+            choices = ThemeChoice.entries,
+            selected = theme,
+            label = { it.label },
+            onSelect = onTheme,
+            onDismiss = { settingsOpen = false },
+        )
     }
 }
 
@@ -200,36 +202,4 @@ private fun ShortcutTile(shortcut: Shortcut, modifier: Modifier) {
             )
         }
     }
-}
-
-@Composable
-private fun ThemeDialog(
-    selected: ThemeChoice,
-    onSelect: (ThemeChoice) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Appearance") },
-        text = {
-            Column {
-                ThemeChoice.entries.forEach { choice ->
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .selectable(choice == selected, role = Role.RadioButton) {
-                                onSelect(choice)
-                            }
-                            .heightIn(min = 48.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(selected = choice == selected, onClick = null)
-                        Spacer(Modifier.width(12.dp))
-                        Text(choice.label, style = MaterialTheme.typography.bodyLarge)
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
-    )
 }

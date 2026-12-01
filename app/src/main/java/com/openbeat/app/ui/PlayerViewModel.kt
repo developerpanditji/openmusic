@@ -16,6 +16,7 @@ import com.openbeat.app.OpenBeatApp
 import com.openbeat.app.data.Song
 import com.openbeat.app.data.ThemeChoice
 import com.openbeat.app.playback.PlaybackService
+import com.openbeat.app.playback.SleepOption
 import com.openbeat.app.playback.nextInsertIndex
 import com.openbeat.app.playback.queueId
 import com.openbeat.app.playback.queueKeys
@@ -44,6 +45,7 @@ data class PlayerState(
     val currentIndex: Int = 0,
     /** Where the current song was picked from, such as "From search: bhajan". */
     val source: String? = null,
+    val sleep: SleepOption = SleepOption.OFF,
 )
 
 /** The screens' connection to [PlaybackService]. */
@@ -137,6 +139,11 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
     fun toggleLike(song: Song) = likedStore.toggle(song)
 
+    fun setSleep(option: SleepOption) = withController {
+        app.sleepTimer.value?.set(option)
+        publish(it)
+    }
+
     private fun skip(player: Player, seek: Player.() -> Unit) {
         val failed = player.playerError != null
         player.seek()
@@ -172,6 +179,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             queue = queue,
             currentIndex = player.currentMediaItemIndex,
             source = item?.source,
+            sleep = app.sleepTimer.value?.option?.value ?: SleepOption.OFF,
         )
     }
 
