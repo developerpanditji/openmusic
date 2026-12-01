@@ -5,11 +5,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.openbeat.app.R
 import com.openbeat.app.ui.theme.LocalPalette
@@ -34,12 +35,15 @@ enum class Tab(val label: String, @DrawableRes val icon: Int) {
     LIBRARY("Library", R.drawable.ic_library),
 }
 
-/** The rounded Home / Search / Library bar that floats over the screen. */
+/**
+ * The rounded bar that floats over the screen: Home, Search, Library, and Settings.
+ * Settings is not a tab; it opens a dialog.
+ */
 @Composable
-fun FloatingNavBar(selected: Tab, onSelect: (Tab) -> Unit) {
+fun FloatingNavBar(selected: Tab, onSelect: (Tab) -> Unit, onSettings: () -> Unit) {
     val palette = LocalPalette.current
     Surface(
-        modifier = Modifier.padding(horizontal = 32.dp, vertical = 8.dp),
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         shape = CircleShape,
         color = palette.surface,
         shadowElevation = 8.dp,
@@ -49,23 +53,41 @@ fun FloatingNavBar(selected: Tab, onSelect: (Tab) -> Unit) {
             horizontalArrangement = Arrangement.SpaceAround,
         ) {
             Tab.entries.forEach { tab ->
-                val isSelected = tab == selected
-                val color: Color = if (isSelected) palette.background else palette.muted
-                Column(
-                    Modifier
-                        .clip(CircleShape)
-                        .background(if (isSelected) palette.text else Color.Transparent)
-                        .selectable(isSelected, role = Role.Tab) { onSelect(tab) }
-                        .widthIn(min = 86.dp)
-                        .heightIn(min = 48.dp)
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Icon(painterResource(tab.icon), null, Modifier.size(20.dp), tint = color)
-                    Text(tab.label, color = color, style = MaterialTheme.typography.labelSmall)
-                }
+                NavItem(tab.icon, tab.label, tab == selected, Role.Tab) { onSelect(tab) }
             }
+            NavItem(R.drawable.ic_settings, "Settings", false, Role.Button, onSettings)
         }
+    }
+}
+
+@Composable
+private fun RowScope.NavItem(
+    @DrawableRes icon: Int,
+    label: String,
+    selected: Boolean,
+    role: Role,
+    onClick: () -> Unit,
+) {
+    val palette = LocalPalette.current
+    val color: Color = if (selected) palette.background else palette.muted
+    Column(
+        Modifier
+            .weight(1f)
+            .clip(CircleShape)
+            .background(if (selected) palette.text else Color.Transparent)
+            .selectable(selected, role = role, onClick = onClick)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 4.dp, vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(painterResource(icon), null, Modifier.size(20.dp), tint = color)
+        Text(
+            label,
+            color = color,
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }

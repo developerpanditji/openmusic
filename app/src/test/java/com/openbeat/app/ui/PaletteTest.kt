@@ -31,6 +31,7 @@ class PaletteTest {
             "playerMuted on player" to (p.playerMuted to p.player),
             "onAccent on accent" to (p.onAccent to p.accent),
             "accent on bar (playing song)" to (p.accent to p.bar),
+            "accent on background (mantras)" to (p.accent to p.background),
             "error on background" to (p.error to p.background),
             "error on bar" to (p.error to p.bar),
             "error on player" to (p.error to p.player),

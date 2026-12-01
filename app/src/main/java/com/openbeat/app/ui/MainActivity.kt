@@ -40,9 +40,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.openbeat.app.OpenBeatApp
 import com.openbeat.app.data.Song
+import com.openbeat.app.data.ThemeChoice
 import com.openbeat.app.ui.theme.LocalPalette
 import com.openbeat.app.ui.theme.OpenBeatTheme
 import com.openbeat.app.ui.theme.isDark
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -78,6 +80,15 @@ private fun AppScreen(
     val theme by player.theme.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
     var playerOpen by rememberSaveable { mutableStateOf(false) }
+    var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    // The greeting shows first, then the mantras take its place until the app is closed.
+    var showMantras by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!showMantras) {
+            delay(Mantras.GREETING_MILLIS)
+            showMantras = true
+        }
+    }
     val context = LocalContext.current
     val song = state.song
     // Remembers each tab's scroll position while you are on another one.
@@ -130,7 +141,7 @@ private fun AppScreen(
                         onRetry = player::retry,
                     )
                 }
-                FloatingNavBar(tab) { tab = it }
+                FloatingNavBar(tab, onSelect = { tab = it }, onSettings = { settingsOpen = true })
             }
         },
     ) { padding ->
@@ -144,9 +155,8 @@ private fun AppScreen(
             when (tab) {
                 Tab.HOME -> HomeScreen(
                     history = history,
-                    theme = theme,
+                    showMantras = showMantras,
                     currentSongId = song?.id,
-                    onTheme = player::setTheme,
                     onSearch = {
                         tab = Tab.SEARCH
                         search.search(it)
@@ -199,6 +209,17 @@ private fun AppScreen(
                 player.removeFromQueue(it)
             },
             onSleep = player::setSleep,
+        )
+    }
+
+    if (settingsOpen) {
+        ChoiceDialog(
+            title = "Appearance",
+            choices = ThemeChoice.entries,
+            selected = theme,
+            label = { it.label },
+            onSelect = player::setTheme,
+            onDismiss = { settingsOpen = false },
         )
     }
 

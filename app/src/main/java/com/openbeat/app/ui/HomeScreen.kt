@@ -1,6 +1,11 @@
 package com.openbeat.app.ui
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.MarqueeSpacing
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,20 +30,22 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.openbeat.app.R
 import com.openbeat.app.data.PlayedSong
 import com.openbeat.app.data.Song
-import com.openbeat.app.data.ThemeChoice
 import com.openbeat.app.data.recentSongs
 import com.openbeat.app.data.topArtists
 import com.openbeat.app.data.topSongs
@@ -64,9 +71,8 @@ private class Shortcut(
 @Composable
 fun HomeScreen(
     history: List<PlayedSong>,
-    theme: ThemeChoice,
+    showMantras: Boolean,
     currentSongId: String?,
-    onTheme: (ThemeChoice) -> Unit,
     onSearch: (String) -> Unit,
     onOpenLibrary: () -> Unit,
     onPlay: (List<Song>, Int, String) -> Unit,
@@ -75,7 +81,6 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalPalette.current
-    var settingsOpen by rememberSaveable { mutableStateOf(false) }
     val recent = recentSongs(history)
     val favourites = topSongs(history)
 
@@ -113,16 +118,25 @@ fun HomeScreen(
 
     LazyColumn(modifier.fillMaxSize(), contentPadding = contentPadding) {
         item(key = "top") {
-            Row(
-                Modifier.padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            // The greeting first; then the mantras flow here until the app is closed.
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    // Tall enough for either, so nothing below jumps when they swap.
+                    .heightIn(min = 64.dp)
+                    .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 8.dp),
+                contentAlignment = Alignment.CenterStart,
             ) {
-                Text(
-                    greeting(LocalTime.now().hour),
-                    style = MaterialTheme.typography.headlineMedium,
-                    modifier = Modifier.weight(1f),
-                )
-                IconAction(R.drawable.ic_settings, "Settings", { settingsOpen = true })
+                Crossfade(showMantras, animationSpec = tween(1200), label = "greeting") { mantras ->
+                    if (mantras) {
+                        MantraFlow()
+                    } else {
+                        Text(
+                            greeting(LocalTime.now().hour),
+                            style = MaterialTheme.typography.headlineMedium,
+                        )
+                    }
+                }
             }
         }
         item(key = "moods") { ChipRow(MOODS, onSearch) }
@@ -164,18 +178,47 @@ fun HomeScreen(
             ) { onPlay(recent, index, "Recently played") }
         }
     }
+}
 
-    if (settingsOpen) {
-        ChoiceDialog(
-            title = "Appearance",
-            choices = ThemeChoice.entries,
-            selected = theme,
-            label = { it.label },
-            onSelect = onTheme,
-            onDismiss = { settingsOpen = false },
+/** All the mantras on one line that slowly flows past and comes round again, for ever. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun MantraFlow() {
+    Text(
+        Mantras.line(),
+        color = LocalPalette.current.accent,
+        style = MaterialTheme.typography.titleLarge,
+        maxLines = 1,
+        softWrap = false,
+        modifier = Modifier
+            .fillMaxWidth()
+            .fadedSides(24.dp)
+            .basicMarquee(
+                iterations = Int.MAX_VALUE,
+                initialDelayMillis = 0,
+                repeatDelayMillis = 0,
+                spacing = MarqueeSpacing(48.dp),
+                velocity = 36.dp,
+            ),
+    )
+}
+
+/** Fades whatever is drawn into nothing at the left and right edges. */
+private fun Modifier.fadedSides(width: Dp): Modifier = this
+    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+    .drawWithContent {
+        drawContent()
+        val edge = (width.toPx() / size.width).coerceAtMost(0.5f)
+        drawRect(
+            Brush.horizontalGradient(
+                0f to Color.Transparent,
+                edge to Color.Black,
+                1f - edge to Color.Black,
+                1f to Color.Transparent,
+            ),
+            blendMode = BlendMode.DstIn,
         )
     }
-}
 
 @Composable
 private fun ShortcutTile(shortcut: Shortcut, modifier: Modifier) {
