@@ -1,26 +1,56 @@
+<div align="center">
+
+<img src="docs/logo.png" alt="OpenMusic logo" width="200">
+
 # OpenMusic
 
-<p align="center"><img src="docs/logo.png" alt="OpenMusic logo" width="320"></p>
+**Free, ad-free music for Android. Search, queue, play in the background.**
 
-A small, free, ad-free Android music player for personal use. It searches YouTube Music
-and plays songs using [NewPipe Extractor](https://github.com/TeamNewPipe/NewPipeExtractor).
+<a href="https://github.com/developerpanditji/openmusic/releases/latest/download/OpenMusic.apk"><img src="docs/download.svg" alt="Download OpenMusic.apk" width="320"></a>
 
-**OpenMusic is not affiliated with, endorsed by, or connected to YouTube or Google.**
-It is meant to be shared as an APK with friends, not published to an app store.
+<sub>Android 8.0+ · about 20 MB · updates install over the old version and keep your liked songs</sub>
 
-## What it does
+<a href="https://github.com/developerpanditji/openmusic/releases/latest"><img src="https://img.shields.io/github/v/release/developerpanditji/openmusic?style=for-the-badge&labelColor=0d1117" alt="Latest release"></a>
+<a href="https://github.com/developerpanditji/openmusic/releases"><img src="https://img.shields.io/github/downloads/developerpanditji/openmusic/total?style=for-the-badge&labelColor=0d1117" alt="Downloads"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-blue?style=for-the-badge&labelColor=0d1117" alt="GPL-3.0"></a>
+<img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white&labelColor=0d1117" alt="Android 8.0+">
+<img src="https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white&labelColor=0d1117" alt="Kotlin and Jetpack Compose">
 
-- Home with mood buttons, shortcuts to your most played songs and artists, and recent plays
-- Search for songs, with "Load more" and your recent searches
-- Tap a song to play it; the rest of the list becomes the queue
-- Song menu: play next, add to queue, like, more by this artist
-- Player with a queue you can reorder, a sleep timer and sharing
-- Keeps playing in the background, with notification and lock screen controls
-- Light (Lilac) and dark (Ember) looks that follow your phone, or pick one in Settings
-- Liked songs and history, stored only on your phone
-- Shows a message and a Retry button when a song can't be loaded
+</div>
 
-Needs Android 8.0 or newer.
+---
+
+## Features
+
+| | |
+|---|---|
+| 🔎 **Search** | Songs from YouTube Music, "Load more", and your recent searches |
+| ▶️ **Play** | Tap a song and the rest of the list becomes the queue |
+| 🎚 **Queue** | Drag to reorder, play next, add to queue |
+| 🌙 **Background play** | Notification and lock screen controls, keeps playing with the screen off |
+| ⏲ **Sleep timer** | Stops the music after the time you pick, even if the app is closed |
+| ❤️ **Liked songs and history** | Stored only on your phone, nothing is uploaded |
+| 🏠 **Home** | Mood buttons, your most played songs and artists, recent plays, and a flowing row of mantras |
+| 🎨 **Two looks** | Lilac (light) and Ember (dark), following your phone or chosen in Settings |
+| 🔁 **Retry** | A clear message and a Retry button when a song can't load |
+| 🚫 **No ads, no account, no tracking** | |
+
+## Install
+
+1. On your phone, tap the **Download** button above (or open the [Releases page](https://github.com/developerpanditji/openmusic/releases/latest)).
+2. Open the downloaded `OpenMusic.apk`. Android will ask once to allow installing from your browser; allow it.
+3. Open **OpenMusic** and search for a song.
+
+> The repository is private, so the download only works while you are signed in to GitHub
+> with an account that has been given access.
+
+**Not affiliated with, endorsed by, or connected to YouTube or Google.** It plays songs using
+[NewPipe Extractor](https://github.com/TeamNewPipe/NewPipeExtractor) and is meant for personal
+use and sharing with friends, not for an app store.
+
+---
+
+# For developers
 
 ## Build in Android Studio
 
@@ -68,8 +98,8 @@ git tag v1.1
 git push origin v1.1
 ```
 
-The workflow builds the app and creates a **Release** with `OpenMusic-v1.1.apk` attached.
-Find it under the repository's **Releases** page, tap the `.apk` and install it.
+The workflow builds the app and creates a **Release** with `OpenMusic.apk` attached.
+Find it under the repository's **Releases** page, tap `OpenMusic.apk` and install it.
 
 ## Sharing with friends and sending updates
 
