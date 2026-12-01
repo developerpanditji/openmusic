@@ -1,9 +1,9 @@
-# OpenBeat
+# OpenMusic
 
 A small, free, ad-free Android music player for personal use. It searches YouTube Music
 and plays songs using [NewPipe Extractor](https://github.com/TeamNewPipe/NewPipeExtractor).
 
-**OpenBeat is not affiliated with, endorsed by, or connected to YouTube or Google.**
+**OpenMusic is not affiliated with, endorsed by, or connected to YouTube or Google.**
 It is meant to be shared as an APK with friends, not published to an app store.
 
 ## What it does

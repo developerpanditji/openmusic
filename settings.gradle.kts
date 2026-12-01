@@ -15,5 +15,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "OpenBeat"
+rootProject.name = "OpenMusic"
 include(":app")
