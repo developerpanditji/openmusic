@@ -2,6 +2,7 @@ package com.openbeat.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -35,6 +36,7 @@ fun SearchScreen(
     viewModel: SearchViewModel,
     currentSongId: String?,
     onPlay: (List<Song>, Int) -> Unit,
+    contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -68,7 +70,7 @@ fun SearchScreen(
             return@Column
         }
 
-        LazyColumn(Modifier.fillMaxSize(), state = listState) {
+        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = contentPadding) {
             itemsIndexed(state.songs, key = { _, song -> song.id }) { index, song ->
                 SongRow(song, isCurrent = song.id == currentSongId) {
                     focus.clearFocus()

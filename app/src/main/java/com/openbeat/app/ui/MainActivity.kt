@@ -6,28 +6,23 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.openbeat.app.OpenBeatApp
-import com.openbeat.app.R
 import com.openbeat.app.ui.theme.OpenBeatTheme
 import com.openbeat.app.ui.theme.isDark
 
@@ -53,9 +48,6 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private const val SEARCH_TAB = 0
-private const val LIKED_TAB = 1
-
 @Composable
 private fun AppScreen(
     player: PlayerViewModel = viewModel(),
@@ -63,13 +55,17 @@ private fun AppScreen(
 ) {
     val state by player.state.collectAsStateWithLifecycle()
     val liked by player.likedSongs.collectAsStateWithLifecycle()
-    var tab by rememberSaveable { mutableIntStateOf(SEARCH_TAB) }
+    var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
     var playerOpen by rememberSaveable { mutableStateOf(false) }
     val song = state.song
+    // Remembers each tab's scroll position while you are on another one.
+    val tabStates = rememberSaveableStateHolder()
+
+    BackHandler(enabled = tab != Tab.HOME) { tab = Tab.HOME }
 
     Scaffold(
         bottomBar = {
-            Column {
+            Column(Modifier.navigationBarsPadding()) {
                 if (song != null) {
                     MiniPlayer(
                         song = song,
@@ -80,18 +76,21 @@ private fun AppScreen(
                         onRetry = player::retry,
                     )
                 }
-                NavigationBar {
-                    Tab(R.drawable.ic_search, "Search", tab == SEARCH_TAB) { tab = SEARCH_TAB }
-                    Tab(R.drawable.ic_heart, "Liked songs", tab == LIKED_TAB) { tab = LIKED_TAB }
-                }
+                FloatingNavBar(tab) { tab = it }
             }
         },
     ) { padding ->
-        val modifier = Modifier.padding(padding).consumeWindowInsets(padding)
-        if (tab == SEARCH_TAB) {
-            SearchScreen(search, song?.id, player::play, modifier)
-        } else {
-            LikedScreen(liked, song?.id, player::play, modifier)
+        // Lists scroll behind the floating bars, with room to scroll their end above them.
+        val modifier = Modifier
+            .padding(top = padding.calculateTopPadding())
+            .consumeWindowInsets(padding)
+        val bottom = PaddingValues(bottom = padding.calculateBottomPadding())
+        tabStates.SaveableStateProvider(tab) {
+            when (tab) {
+                Tab.HOME -> CenteredMessage("Home is coming next.", modifier)
+                Tab.SEARCH -> SearchScreen(search, song?.id, player::play, bottom, modifier)
+                Tab.LIBRARY -> LibraryScreen(liked, song?.id, player::play, bottom, modifier)
+            }
         }
     }
 
@@ -111,19 +110,4 @@ private fun AppScreen(
             onToggleLike = { player.toggleLike(song) },
         )
     }
-}
-
-@Composable
-private fun androidx.compose.foundation.layout.RowScope.Tab(
-    @DrawableRes icon: Int,
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    NavigationBarItem(
-        selected = selected,
-        onClick = onClick,
-        icon = { Icon(painterResource(icon), contentDescription = null) },
-        label = { Text(label) },
-    )
 }
