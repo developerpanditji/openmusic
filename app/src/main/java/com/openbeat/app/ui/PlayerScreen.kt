@@ -1,22 +1,28 @@
 package com.openbeat.app.ui
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -24,9 +30,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -34,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import com.openbeat.app.R
 import com.openbeat.app.data.Song
 import com.openbeat.app.data.formatTime
+import com.openbeat.app.ui.theme.LocalPalette
 
 @Composable
 fun PlayerScreen(
@@ -47,90 +57,180 @@ fun PlayerScreen(
     onSeek: (Long) -> Unit,
     onRetry: () -> Unit,
     onToggleLike: () -> Unit,
+    onMore: () -> Unit,
+    onShare: () -> Unit,
+    onJump: (Int) -> Unit,
+    onMove: (Int, Int) -> Unit,
+    onRemove: (Int) -> Unit,
 ) {
-    Surface(Modifier.fillMaxSize()) {
-        Column(
-            Modifier.safeDrawingPadding().padding(horizontal = 24.dp, vertical = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Row(Modifier.fillMaxWidth()) {
-                IconAction(R.drawable.ic_collapse, "Close player", onClick = onClose)
-            }
+    val palette = LocalPalette.current
+    var queueOpen by rememberSaveable { mutableStateOf(false) }
+    // Small screens only have room to show one coming song.
+    val previewRows = if (LocalConfiguration.current.screenHeightDp >= 700) 2 else 1
 
-            // The artwork takes whatever height is left, so small screens still fit.
-            Box(
-                Modifier.weight(1f).fillMaxWidth().padding(vertical = 16.dp),
-                contentAlignment = Alignment.Center,
+    Surface(Modifier.fillMaxSize(), color = palette.player, contentColor = palette.text) {
+        Column(Modifier.statusBarsPadding()) {
+            Column(
+                Modifier.weight(1f).padding(horizontal = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Artwork(song.thumbnailUrl, Modifier.aspectRatio(1f))
-            }
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    IconAction(R.drawable.ic_collapse, "Close player", onClick = onClose)
                     Text(
-                        song.title,
-                        style = MaterialTheme.typography.titleLarge,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        song.artist,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        state.source ?: "Now playing",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = palette.playerMuted,
+                        textAlign = TextAlign.Center,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    IconAction(R.drawable.ic_more, "Song options", onClick = onMore)
+                }
+
+                // The artwork takes whatever height is left, so small screens still fit.
+                Box(
+                    Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Artwork(
+                        song.thumbnailUrl,
+                        Modifier.aspectRatio(1f).clip(MaterialTheme.shapes.extraLarge),
                     )
                 }
-                IconAction(
-                    if (isLiked) R.drawable.ic_heart else R.drawable.ic_heart_outline,
-                    if (isLiked) "Remove from liked songs" else "Add to liked songs",
-                    onClick = onToggleLike,
-                    iconSize = 28.dp,
-                )
-            }
 
-            val error = state.error
-            if (error != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        error,
-                        color = MaterialTheme.colorScheme.error,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                    TextButton(onClick = onRetry) { Text("Retry") }
-                }
-            }
-
-            SeekBar(song.id, state.positionMs, state.durationMs, onSeek)
-
-            Row(
-                Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconAction(R.drawable.ic_previous, "Previous song", onPrevious, iconSize = 36.dp)
-                Box(contentAlignment = Alignment.Center) {
-                    FilledIconButton(onClick = onPlayPause, modifier = Modifier.size(72.dp)) {
-                        Icon(
-                            painterResource(
-                                if (state.isPlaying) R.drawable.ic_pause else R.drawable.ic_play,
-                            ),
-                            contentDescription = if (state.isPlaying) "Pause" else "Play",
-                            modifier = Modifier.size(40.dp),
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            song.title,
+                            style = MaterialTheme.typography.titleLarge,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            song.artist,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = palette.playerMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    if (state.isLoading) CircularProgressIndicator(Modifier.size(84.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Surface(
+                        onClick = onToggleLike,
+                        shape = CircleShape,
+                        color = palette.playerButton,
+                        modifier = Modifier.size(48.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                painterResource(
+                                    if (isLiked) R.drawable.ic_heart
+                                    else R.drawable.ic_heart_outline,
+                                ),
+                                if (isLiked) "Remove from liked songs" else "Add to liked songs",
+                                tint = palette.accent,
+                            )
+                        }
+                    }
                 }
-                IconAction(R.drawable.ic_next, "Next song", onNext, iconSize = 36.dp)
+
+                val error = state.error
+                if (error != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            error,
+                            color = palette.error,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        TextButton(onClick = onRetry) { Text("Retry", color = palette.text) }
+                    }
+                }
+
+                SeekBar(song.id, state.positionMs, state.durationMs, onSeek)
+
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconAction(R.drawable.ic_previous, "Previous song", onPrevious, iconSize = 32.dp)
+                    Box(contentAlignment = Alignment.Center) {
+                        FilledIconButton(
+                            onClick = onPlayPause,
+                            modifier = Modifier.size(68.dp),
+                            colors = IconButtonDefaults.filledIconButtonColors(
+                                containerColor = palette.accent,
+                                contentColor = palette.onAccent,
+                            ),
+                        ) {
+                            Icon(
+                                painterResource(
+                                    if (state.isPlaying) R.drawable.ic_pause else R.drawable.ic_play,
+                                ),
+                                contentDescription = if (state.isPlaying) "Pause" else "Play",
+                                modifier = Modifier.size(34.dp),
+                            )
+                        }
+                        if (state.isLoading) {
+                            CircularProgressIndicator(Modifier.size(76.dp), color = palette.accent)
+                        }
+                    }
+                    IconAction(R.drawable.ic_next, "Next song", onNext, iconSize = 32.dp)
+                }
+
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    PlayerButton(R.drawable.ic_share, "Share", onShare)
+                }
             }
-            Spacer(Modifier.height(16.dp))
+
+            UpNextPreview(state.queue.drop(state.currentIndex + 1), previewRows) {
+                queueOpen = true
+            }
+        }
+    }
+
+    if (queueOpen) {
+        QueueSheet(
+            queue = state.queue,
+            currentIndex = state.currentIndex,
+            onJump = onJump,
+            onMove = onMove,
+            onRemove = onRemove,
+            onDismiss = { queueOpen = false },
+        )
+    }
+}
+
+/** One of the rounded buttons under the playback controls. */
+@Composable
+private fun RowScope.PlayerButton(@DrawableRes icon: Int, label: String, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = LocalPalette.current.playerButton,
+        contentColor = LocalPalette.current.text,
+        modifier = Modifier.weight(1f),
+    ) {
+        Row(
+            Modifier.heightIn(min = 48.dp).padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(painterResource(icon), contentDescription = null, Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
         }
     }
 }
 
 @Composable
 private fun SeekBar(songId: String, positionMs: Long, durationMs: Long, onSeek: (Long) -> Unit) {
+    val palette = LocalPalette.current
     // While the finger is on the slider, show its position instead of the song's.
     var dragged by remember(songId) { mutableStateOf<Float?>(null) }
     val max = durationMs.coerceAtLeast(1).toFloat()
@@ -146,10 +246,23 @@ private fun SeekBar(songId: String, positionMs: Long, durationMs: Long, onSeek: 
             },
             valueRange = 0f..max,
             enabled = durationMs > 0,
+            colors = SliderDefaults.colors(
+                thumbColor = palette.accent,
+                activeTrackColor = palette.accent,
+                inactiveTrackColor = palette.playerTrack,
+            ),
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(formatTime(value.toLong() / 1000), style = MaterialTheme.typography.bodySmall)
-            Text(formatTime(durationMs / 1000), style = MaterialTheme.typography.bodySmall)
+            Text(
+                formatTime(value.toLong() / 1000),
+                style = MaterialTheme.typography.bodySmall,
+                color = palette.playerMuted,
+            )
+            Text(
+                formatTime(durationMs / 1000),
+                style = MaterialTheme.typography.bodySmall,
+                color = palette.playerMuted,
+            )
         }
     }
 }

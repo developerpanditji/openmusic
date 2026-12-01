@@ -1,5 +1,7 @@
 package com.openbeat.app.ui
 
+import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -26,6 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.openbeat.app.OpenBeatApp
@@ -68,6 +71,7 @@ private fun AppScreen(
     val theme by player.theme.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
     var playerOpen by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
     val song = state.song
     // Remembers each tab's scroll position while you are on another one.
     val tabStates = rememberSaveableStateHolder()
@@ -165,6 +169,17 @@ private fun AppScreen(
             onSeek = player::seekTo,
             onRetry = player::retry,
             onToggleLike = { player.toggleLike(song) },
+            onMore = {
+                menu = MenuTarget(listOf(song), 0, isCurrentSong = true)
+            },
+            onShare = { context.share(shareText(song)) },
+            onJump = player::jumpTo,
+            onMove = player::moveInQueue,
+            onRemove = {
+                // Removing the only song leaves nothing for the player to show.
+                if (state.queue.size <= 1) playerOpen = false
+                player.removeFromQueue(it)
+            },
         )
     }
 
@@ -174,10 +189,18 @@ private fun AppScreen(
             song = chosen,
             isLiked = liked.any { it.id == chosen.id },
             actions = SongActions(
-                playNow = { player.play(target.songs, target.index, target.source) },
-                playNext = {
-                    player.playNext(chosen)
-                    tell("Plays next")
+                playNow = if (target.isCurrentSong) {
+                    null
+                } else {
+                    { player.play(target.songs, target.index, target.source) }
+                },
+                playNext = if (target.isCurrentSong) {
+                    null
+                } else {
+                    {
+                        player.playNext(chosen)
+                        tell("Plays next")
+                    }
                 },
                 addToQueue = {
                     player.addToQueue(chosen)
@@ -198,4 +221,17 @@ private fun AppScreen(
 }
 
 /** The list a menu was opened from, so "Play now" can queue the rest of it. */
-private class MenuTarget(val songs: List<Song>, val index: Int, val source: String? = null)
+private class MenuTarget(
+    val songs: List<Song>,
+    val index: Int,
+    val source: String? = null,
+    val isCurrentSong: Boolean = false,
+)
+
+/** Opens the phone's share sheet. */
+private fun Context.share(text: String) {
+    val send = Intent(Intent.ACTION_SEND)
+        .setType("text/plain")
+        .putExtra(Intent.EXTRA_TEXT, text)
+    startActivity(Intent.createChooser(send, null))
+}

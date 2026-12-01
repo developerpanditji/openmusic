@@ -76,6 +76,9 @@ dependencies {
 
     implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.27.1")
 
+    // Drag to reorder the queue.
+    implementation("sh.calvin.reorderable:reorderable:3.1.0")
+
     testImplementation("junit:junit:4.13.2")
     // The org.json built into Android is empty in tests on a computer.
     testImplementation("org.json:json:20260814")
