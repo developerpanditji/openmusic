@@ -39,6 +39,8 @@
 <h3>ॐ नमः शिवाय॥</h3>
 <h3>ॐ श्री हनुमते नमः॥</h3>
 
+<img src="docs/dharma-flag.png" alt="Flag of Sanatan Dharma" width="240">
+
 </div>
 
 ---
@@ -287,8 +289,6 @@ The Manrope font is under the [SIL Open Font License](licenses/Manrope-OFL.txt).
 </details>
 
 <div align="center">
-
-<img src="docs/dharma-flag.png" alt="Flag of Sanatan Dharma" width="180">
 
 Made with ♥ and a lot of bhajans · [GPL-3.0](LICENSE) · [Back to top](#)
 
