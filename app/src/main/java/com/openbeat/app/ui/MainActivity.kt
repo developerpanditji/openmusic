@@ -64,6 +64,8 @@ private fun AppScreen(
 ) {
     val state by player.state.collectAsStateWithLifecycle()
     val liked by player.likedSongs.collectAsStateWithLifecycle()
+    val history by player.history.collectAsStateWithLifecycle()
+    val theme by player.theme.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
     var playerOpen by rememberSaveable { mutableStateOf(false) }
     val song = state.song
@@ -118,7 +120,21 @@ private fun AppScreen(
         val bottom = PaddingValues(bottom = padding.calculateBottomPadding())
         tabStates.SaveableStateProvider(tab) {
             when (tab) {
-                Tab.HOME -> CenteredMessage("Home is coming next.", modifier)
+                Tab.HOME -> HomeScreen(
+                    history = history,
+                    theme = theme,
+                    currentSongId = song?.id,
+                    onTheme = player::setTheme,
+                    onSearch = {
+                        tab = Tab.SEARCH
+                        search.search(it)
+                    },
+                    onOpenLibrary = { tab = Tab.LIBRARY },
+                    onPlay = player::play,
+                    onMore = { songs, index, source -> menu = MenuTarget(songs, index, source) },
+                    contentPadding = bottom,
+                    modifier = modifier,
+                )
                 Tab.SEARCH -> SearchScreen(
                     viewModel = search,
                     currentSongId = song?.id,

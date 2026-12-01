@@ -14,6 +14,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.openbeat.app.OpenBeatApp
 import com.openbeat.app.data.Song
+import com.openbeat.app.data.ThemeChoice
 import com.openbeat.app.playback.PlaybackService
 import com.openbeat.app.playback.nextInsertIndex
 import com.openbeat.app.playback.queueId
@@ -48,8 +49,13 @@ data class PlayerState(
 /** The screens' connection to [PlaybackService]. */
 @OptIn(UnstableApi::class)
 class PlayerViewModel(application: Application) : AndroidViewModel(application) {
-    private val likedStore = (application as OpenBeatApp).likedStore
+    private val app = application as OpenBeatApp
+    private val likedStore = app.likedStore
     val likedSongs = likedStore.songs
+    val history = app.historyStore.history
+    val theme = app.settingsStore.theme
+
+    fun setTheme(choice: ThemeChoice) = app.settingsStore.setTheme(choice)
 
     private val _state = MutableStateFlow(PlayerState())
     val state: StateFlow<PlayerState> = _state.asStateFlow()

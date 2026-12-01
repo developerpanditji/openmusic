@@ -20,6 +20,7 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import com.openbeat.app.OpenBeatApp
 import com.openbeat.app.R
 import com.openbeat.app.extractor.YouTubeMusic
 import com.openbeat.app.extractor.streamRequest
@@ -54,7 +55,17 @@ class PlaybackService : MediaSessionService() {
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
 
+        val history = (application as OpenBeatApp).historyStore
+        val recorder = PlayRecorder()
         player.addListener(object : Player.Listener {
+            // Recorded here, not on a screen, so songs played in the background count too.
+            override fun onEvents(player: Player, events: Player.Events) {
+                val item = player.currentMediaItem
+                if (recorder.isNewPlay(player.isPlaying, item?.queueId ?: item?.mediaId)) {
+                    item?.let { history.record(it.toSong()) }
+                }
+            }
+
             override fun onPlayerError(error: PlaybackException) {
                 Log.e(TAG, "Playback failed: ${error.errorCodeName}", error)
                 // The URL may have expired or been refused. Get a new one on retry.

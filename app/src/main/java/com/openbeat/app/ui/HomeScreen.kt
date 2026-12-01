@@ -1,0 +1,228 @@
+package com.openbeat.app.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.openbeat.app.R
+import com.openbeat.app.data.PlayedSong
+import com.openbeat.app.data.Song
+import com.openbeat.app.data.ThemeChoice
+import com.openbeat.app.data.recentSongs
+import com.openbeat.app.data.topArtists
+import com.openbeat.app.data.topSongs
+import com.openbeat.app.ui.theme.LocalPalette
+import java.time.LocalTime
+
+private val MOODS = listOf("Bhajan", "Punjabi", "Lo-fi", "Workout")
+
+fun greeting(hour: Int): String = when (hour) {
+    in 5..11 -> "Good morning"
+    in 12..16 -> "Good afternoon"
+    else -> "Good evening"
+}
+
+/** One of the shortcuts at the top of Home. */
+private class Shortcut(
+    val label: String,
+    val highlighted: Boolean = false,
+    val picture: @Composable () -> Unit,
+    val onClick: () -> Unit,
+)
+
+@Composable
+fun HomeScreen(
+    history: List<PlayedSong>,
+    theme: ThemeChoice,
+    currentSongId: String?,
+    onTheme: (ThemeChoice) -> Unit,
+    onSearch: (String) -> Unit,
+    onOpenLibrary: () -> Unit,
+    onPlay: (List<Song>, Int, String) -> Unit,
+    onMore: (List<Song>, Int, String) -> Unit,
+    contentPadding: PaddingValues,
+    modifier: Modifier = Modifier,
+) {
+    val palette = LocalPalette.current
+    var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    val recent = recentSongs(history)
+    val favourites = topSongs(history)
+
+    val picture = Modifier.size(48.dp)
+    val liked = Shortcut(
+        label = "Liked songs",
+        picture = {
+            Box(
+                picture.clip(RoundedCornerShape(14.dp)).background(palette.accent),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(painterResource(R.drawable.ic_heart), null, tint = palette.onAccent)
+            }
+        },
+        onClick = onOpenLibrary,
+    )
+    val songs = favourites.mapIndexed { index, song ->
+        Shortcut(
+            label = song.title,
+            highlighted = song.id == currentSongId,
+            picture = { Artwork(song.thumbnailUrl, picture) },
+            onClick = { onPlay(favourites, index, "Most played") },
+        )
+    }
+    val artists = topArtists(history).map { artist ->
+        // The cover of their latest song stands in for a picture of the artist.
+        val cover = recent.firstOrNull { it.artist == artist }?.thumbnailUrl
+        Shortcut(
+            label = artist,
+            picture = { Artwork(cover, picture.clip(CircleShape)) },
+            onClick = { onSearch(artist) },
+        )
+    }
+    val shortcuts = listOf(liked) + songs + artists
+
+    LazyColumn(modifier.fillMaxSize(), contentPadding = contentPadding) {
+        item(key = "top") {
+            Row(
+                Modifier.padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    greeting(LocalTime.now().hour),
+                    style = MaterialTheme.typography.headlineMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                IconAction(R.drawable.ic_settings, "Settings", { settingsOpen = true })
+            }
+        }
+        item(key = "moods") { ChipRow(MOODS, onSearch) }
+        item(key = "shortcuts") {
+            Column(
+                Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                shortcuts.chunked(2).forEach { pair ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        pair.forEach { ShortcutTile(it, Modifier.weight(1f)) }
+                        // Keeps a lone last tile at half width.
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+        item(key = "recent title") {
+            Text(
+                if (recent.isEmpty()) "Songs you play will appear here." else "Recently played",
+                style = if (recent.isEmpty()) {
+                    MaterialTheme.typography.bodyMedium
+                } else {
+                    MaterialTheme.typography.titleMedium
+                },
+                color = if (recent.isEmpty()) palette.muted else palette.text,
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 6.dp),
+            )
+        }
+        itemsIndexed(recent, key = { _, song -> "recent-${song.id}" }) { index, song ->
+            SongRow(
+                song,
+                isCurrent = song.id == currentSongId,
+                onMore = { onMore(recent, index, "Recently played") },
+            ) { onPlay(recent, index, "Recently played") }
+        }
+    }
+
+    if (settingsOpen) {
+        ThemeDialog(theme, onTheme) { settingsOpen = false }
+    }
+}
+
+@Composable
+private fun ShortcutTile(shortcut: Shortcut, modifier: Modifier) {
+    val palette = LocalPalette.current
+    Surface(
+        onClick = shortcut.onClick,
+        modifier = modifier,
+        shape = RoundedCornerShape(18.dp),
+        color = if (shortcut.highlighted) palette.bar else palette.surface,
+        contentColor = palette.text,
+    ) {
+        Row(
+            Modifier.heightIn(min = 60.dp).padding(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            shortcut.picture()
+            Spacer(Modifier.width(10.dp))
+            Text(
+                shortcut.label,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ThemeDialog(
+    selected: ThemeChoice,
+    onSelect: (ThemeChoice) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Appearance") },
+        text = {
+            Column {
+                ThemeChoice.entries.forEach { choice ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .selectable(choice == selected, role = Role.RadioButton) {
+                                onSelect(choice)
+                            }
+                            .heightIn(min = 48.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = choice == selected, onClick = null)
+                        Spacer(Modifier.width(12.dp))
+                        Text(choice.label, style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+    )
+}
