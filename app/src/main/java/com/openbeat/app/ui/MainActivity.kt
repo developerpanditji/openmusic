@@ -9,11 +9,17 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -28,6 +34,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -92,6 +99,9 @@ private fun AppScreen(
 
     BackHandler(enabled = tab != Tab.HOME) { tab = Tab.HOME }
 
+    // The left and right edges taken by a camera cutout or a sideways navigation bar.
+    val sides = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
+
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
@@ -102,7 +112,14 @@ private fun AppScreen(
                 0.45f to background.copy(alpha = 0.92f),
                 1f to background,
             )
-            Column(Modifier.background(fade).navigationBarsPadding()) {
+            Column(
+                Modifier
+                    .background(fade)
+                    // Swallows taps in the gaps, so they don't play a song hidden behind.
+                    .pointerInput(Unit) { detectTapGestures { } }
+                    .navigationBarsPadding()
+                    .windowInsetsPadding(sides),
+            ) {
                 if (song != null) {
                     MiniPlayer(
                         song = song,
@@ -120,6 +137,7 @@ private fun AppScreen(
         // Lists scroll behind the floating bars, with room to scroll their end above them.
         val modifier = Modifier
             .padding(top = padding.calculateTopPadding())
+            .windowInsetsPadding(sides)
             .consumeWindowInsets(padding)
         val bottom = PaddingValues(bottom = padding.calculateBottomPadding())
         tabStates.SaveableStateProvider(tab) {

@@ -7,15 +7,24 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -46,6 +55,12 @@ import com.openbeat.app.data.formatTime
 import com.openbeat.app.playback.SleepOption
 import com.openbeat.app.ui.theme.LocalPalette
 
+/** A phone held sideways: too short to stack the artwork above the controls. */
+fun isSideways(widthDp: Int, heightDp: Int): Boolean = widthDp > heightDp && heightDp < 480
+
+/** Small screens only have room to show one coming song. */
+fun previewRows(screenHeightDp: Int): Int = if (screenHeightDp >= 700) 2 else 1
+
 @Composable
 fun PlayerScreen(
     song: Song,
@@ -68,40 +83,37 @@ fun PlayerScreen(
     val palette = LocalPalette.current
     var queueOpen by rememberSaveable { mutableStateOf(false) }
     var sleepOpen by rememberSaveable { mutableStateOf(false) }
-    // Small screens only have room to show one coming song.
-    val previewRows = if (LocalConfiguration.current.screenHeightDp >= 700) 2 else 1
+    val screen = LocalConfiguration.current
+    val sideways = isSideways(screen.screenWidthDp, screen.screenHeightDp)
 
-    Surface(Modifier.fillMaxSize(), color = palette.player, contentColor = palette.text) {
-        Column(Modifier.statusBarsPadding()) {
-            Column(
-                Modifier.weight(1f).padding(horizontal = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    IconAction(R.drawable.ic_collapse, "Close player", onClick = onClose)
-                    Text(
-                        state.source ?: "Now playing",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = palette.playerMuted,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    IconAction(R.drawable.ic_more, "Song options", onClick = onMore)
-                }
+    val header: @Composable () -> Unit = {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            IconAction(R.drawable.ic_collapse, "Close player", onClick = onClose)
+            Text(
+                state.source ?: "Now playing",
+                style = MaterialTheme.typography.labelMedium,
+                color = palette.playerMuted,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            IconAction(R.drawable.ic_more, "Song options", onClick = onMore)
+        }
+    }
 
-                // The artwork takes whatever height is left, so small screens still fit.
-                Box(
-                    Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Artwork(
-                        song.thumbnailUrl,
-                        Modifier.aspectRatio(1f).clip(MaterialTheme.shapes.extraLarge),
-                    )
-                }
+    val artwork: @Composable (Modifier) -> Unit = { modifier ->
+        Box(modifier.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+            Artwork(
+                song.thumbnailUrl,
+                Modifier.aspectRatio(1f).clip(MaterialTheme.shapes.extraLarge),
+            )
+        }
+    }
 
+    // Title, seek bar and buttons.
+    val controls: @Composable () -> Unit = {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(
@@ -195,11 +207,41 @@ fun PlayerScreen(
                         active = sleeping,
                     )
                     PlayerButton(R.drawable.ic_share, "Share", onShare)
+                    // Held sideways there is no room for the Up next panel.
+                    if (sideways) {
+                        PlayerButton(R.drawable.ic_library, "Queue", { queueOpen = true })
+                    }
+                }
+        }
+    }
+
+    Surface(Modifier.fillMaxSize(), color = palette.player, contentColor = palette.text) {
+        // Keeps clear of a camera cutout or a navigation bar at the side.
+        val sides = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
+        if (sideways) {
+            Column(Modifier.safeDrawingPadding().padding(horizontal = 16.dp)) {
+                header()
+                Row(Modifier.weight(1f)) {
+                    artwork(Modifier.weight(0.8f).fillMaxHeight())
+                    Spacer(Modifier.width(24.dp))
+                    // Scrolls if large text makes the controls taller than the screen.
+                    Box(Modifier.weight(1.2f).verticalScroll(rememberScrollState())) {
+                        controls()
+                    }
                 }
             }
-
-            UpNextPreview(state.queue.drop(state.currentIndex + 1), previewRows) {
-                queueOpen = true
+        } else {
+            Column(Modifier.statusBarsPadding().windowInsetsPadding(sides)) {
+                Column(Modifier.weight(1f).padding(horizontal = 24.dp)) {
+                    header()
+                    // The artwork takes whatever height is left, so small screens still fit.
+                    artwork(Modifier.weight(1f).fillMaxWidth())
+                    controls()
+                }
+                UpNextPreview(
+                    state.queue.drop(state.currentIndex + 1),
+                    previewRows(screen.screenHeightDp),
+                ) { queueOpen = true }
             }
         }
     }
