@@ -184,9 +184,9 @@ private fun Developers() {
         )
         Spacer(Modifier.height(20.dp))
         Text("मृदुल मिश्रा", style = MaterialTheme.typography.headlineSmall)
-        Text("दीतिनंदन और सुशीलनंदन", style = MaterialTheme.typography.bodyLarge, color = palette.muted)
+        Text("दीप्तिनंदन और सुशीलनंदन", style = MaterialTheme.typography.bodyLarge, color = palette.muted)
         Spacer(Modifier.height(12.dp))
         Text("Mradul Mishra", style = MaterialTheme.typography.titleLarge)
-        Text("Son of Deeti and Sushil", style = MaterialTheme.typography.bodyLarge, color = palette.muted)
+        Text("Son of Deepti and Sushil", style = MaterialTheme.typography.bodyLarge, color = palette.muted)
     }
 }
