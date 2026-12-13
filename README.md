@@ -56,6 +56,12 @@
 <img src="docs/screenshots/player-dark.png" width="30%" alt="Player, dark">
 <br>
 <sub>Lilac (light) and Ember (dark) follow your phone's setting.</sub>
+<br><br>
+<img src="docs/screenshots/library.png" width="30%" alt="Library with liked, downloaded and your playlists">
+<img src="docs/screenshots/playlist.png" width="30%" alt="A playlist with downloaded songs">
+<img src="docs/screenshots/equalizer.png" width="30%" alt="Equalizer">
+<br>
+<sub>Playlists, offline downloads and the equalizer.</sub>
 </div>
 
 ## ✨ Features
@@ -119,7 +125,7 @@ Theme, audio quality, equalizer, skip silence, and clearing your history.
 </tr>
 </table>
 
-**⬇️ Offline:** download a song or a whole playlist and play it without internet (keep the app open while it downloads).
+**⬇️ Offline:** download a song or a whole playlist and play it without internet (downloads carry on in the background, with a notification you can cancel).
 
 No ads. No sign-in. No tracking. If a song can't load, you get a clear message and a **Retry** button.
 

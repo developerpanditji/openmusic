@@ -2,7 +2,6 @@ package com.openbeat.app.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -20,6 +19,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -62,6 +63,7 @@ fun LibraryScreen(
     onDelete: (String) -> Unit,
     downloads: List<Song>,
     downloading: Set<String>,
+    unavailable: Set<String>,
     onDownload: (List<Song>) -> Unit,
     importing: Boolean,
     onImport: (String) -> Unit,
@@ -85,6 +87,7 @@ fun LibraryScreen(
             modifier = modifier,
             downloads = downloads,
             downloading = downloading,
+            unavailable = unavailable,
             onDownload = onDownload,
         )
         view == DOWNLOADS_VIEW -> SongListView(
@@ -102,6 +105,7 @@ fun LibraryScreen(
             modifier = modifier,
             downloads = downloads,
             downloading = downloading,
+            unavailable = unavailable,
             onDownload = onDownload,
         )
         playlist != null -> SongListView(
@@ -122,6 +126,7 @@ fun LibraryScreen(
             modifier = modifier,
             downloads = downloads,
             downloading = downloading,
+            unavailable = unavailable,
             onDownload = onDownload,
         )
         else -> Overview(
@@ -255,6 +260,7 @@ private fun SongListView(
     modifier: Modifier,
     downloads: List<Song>,
     downloading: Set<String>,
+    unavailable: Set<String>,
     onDownload: (List<Song>) -> Unit,
 ) {
     var renaming by remember { mutableStateOf(false) }
@@ -273,34 +279,47 @@ private fun SongListView(
                 modifier = Modifier.weight(1f),
             )
         }
+        val saved = downloads.mapTo(HashSet()) { it.id }
+        val missing = songs.filter { it.id !in saved && it.id !in unavailable }
+        val busy = songs.count { it.id in downloading }
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(songCount(songs.size), color = LocalPalette.current.muted, modifier = Modifier.weight(1f))
-            if (playlist != null) {
-                TextButton(onClick = { renaming = true }) { Text("Rename") }
-                TextButton(onClick = { deleting = true }) { Text("Delete") }
-            }
+            Text(
+                songCount(songs.size) + if (busy > 0) " · $busy downloading" else "",
+                color = LocalPalette.current.muted,
+                modifier = Modifier.weight(1f),
+            )
             Button(onClick = { onPlay(songs, 0) }, enabled = songs.isNotEmpty()) {
                 Icon(painterResource(R.drawable.ic_play), null, Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text("Play")
             }
-        }
-        val saved = downloads.mapTo(HashSet()) { it.id }
-        val missing = songs.filter { it.id !in saved }
-        if (missing.isNotEmpty()) {
-            val busy = missing.all { it.id in downloading }
-            TextButton(
-                onClick = { onDownload(missing) },
-                enabled = !busy,
-                modifier = Modifier.padding(horizontal = 12.dp),
-            ) {
-                Icon(painterResource(R.drawable.ic_download), null, Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(if (busy) "Downloading… keep the app open" else "Download all")
+            val canDownload = missing.any { it.id !in downloading }
+            if (canDownload || playlist != null) {
+                Box {
+                    var open by remember { mutableStateOf(false) }
+                    IconAction(R.drawable.ic_more, "More options", { open = true })
+                    DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                        if (canDownload) {
+                            DropdownMenuItem(text = { Text("Download all") }, onClick = {
+                                open = false
+                                onDownload(missing)
+                            })
+                        }
+                        if (playlist != null) {
+                            DropdownMenuItem(text = { Text("Rename") }, onClick = {
+                                open = false
+                                renaming = true
+                            })
+                            DropdownMenuItem(text = { Text("Delete playlist") }, onClick = {
+                                open = false
+                                deleting = true
+                            })
+                        }
+                    }
+                }
             }
         }
         if (songs.isEmpty()) {
@@ -312,6 +331,8 @@ private fun SongListView(
                         song,
                         isCurrent = song.id == currentSongId,
                         onMore = { onMore(songs, index) },
+                        downloaded = song.id in saved,
+                        unavailable = song.id in unavailable && song.id !in saved,
                     ) { onPlay(songs, index) }
                 }
             }

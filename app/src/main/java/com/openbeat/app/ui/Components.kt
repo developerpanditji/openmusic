@@ -89,7 +89,14 @@ fun IconAction(
 /** A song in a list. The one that is playing gets a coloured background. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun SongRow(song: Song, isCurrent: Boolean, onMore: (() -> Unit)? = null, onClick: () -> Unit) {
+fun SongRow(
+    song: Song,
+    isCurrent: Boolean,
+    onMore: (() -> Unit)? = null,
+    downloaded: Boolean = false,
+    unavailable: Boolean = false,
+    onClick: () -> Unit,
+) {
     val palette = LocalPalette.current
     Row(
         Modifier
@@ -111,13 +118,27 @@ fun SongRow(song: Song, isCurrent: Boolean, onMore: (() -> Unit)? = null, onClic
                 style = MaterialTheme.typography.bodyLarge,
                 color = if (isCurrent) palette.accent else palette.text,
             )
-            Text(
-                songSubtitle(song),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (isCurrent) palette.barMuted else palette.muted,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (downloaded) {
+                    Icon(
+                        painterResource(R.drawable.ic_download),
+                        contentDescription = "Downloaded",
+                        modifier = Modifier.padding(end = 4.dp).size(14.dp),
+                        tint = palette.accent,
+                    )
+                }
+                Text(
+                    if (unavailable) "Not available on YouTube" else songSubtitle(song),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = when {
+                        unavailable -> palette.error
+                        isCurrent -> palette.barMuted
+                        else -> palette.muted
+                    },
+                )
+            }
         }
         if (onMore != null) {
             IconAction(R.drawable.ic_more, "Options for ${song.title}", onMore)

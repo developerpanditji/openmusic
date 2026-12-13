@@ -75,7 +75,9 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     val downloads = app.downloadStore.songs
     val downloading = app.downloadStore.waiting
     val downloadMessages = app.downloadStore.messages
-    fun download(songs: List<Song>) = app.downloadStore.download(songs, app.settingsStore.audioQuality.value)
+    val unavailable = app.downloadStore.unavailable
+    fun download(songs: List<Song>, again: Boolean = false) =
+        app.downloadStore.download(songs, app.settingsStore.audioQuality.value, again)
     fun deleteDownload(id: String) = app.downloadStore.delete(id)
 
     private val _importing = MutableStateFlow(false)

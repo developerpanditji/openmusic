@@ -1,6 +1,10 @@
 package com.openbeat.app.ui
 
 import android.content.Context
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
+import android.os.Build
+import android.Manifest
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -85,6 +89,13 @@ private fun AppScreen(
     val equalizer by player.equalizer.collectAsStateWithLifecycle()
     val downloads by player.downloads.collectAsStateWithLifecycle()
     val downloading by player.downloading.collectAsStateWithLifecycle()
+    val unavailable by player.unavailable.collectAsStateWithLifecycle()
+    // Android 13+ asks before showing notifications. Downloads work even if you say no.
+    val askToNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    fun download(songs: List<Song>, again: Boolean = false) {
+        if (Build.VERSION.SDK_INT >= 33) askToNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
+        player.download(songs, again)
+    }
     val importing by player.importing.collectAsStateWithLifecycle()
     // Which Library page is open: null is the overview, otherwise liked songs or a playlist's id.
     var libraryView by rememberSaveable { mutableStateOf<String?>(null) }
@@ -213,7 +224,8 @@ private fun AppScreen(
                         onDelete = player::deletePlaylist,
                         downloads = downloads,
                         downloading = downloading,
-                        onDownload = player::download,
+                        unavailable = unavailable,
+                        onDownload = { download(it) },
                         importing = importing,
                         onImport = { link ->
                             player.importPlaylist(link) { tell(it) }
@@ -306,8 +318,8 @@ private fun AppScreen(
                     null
                 } else {
                     {
-                        player.download(listOf(chosen))
-                        tell("Downloading… keep the app open")
+                        download(listOf(chosen), again = true)
+                        tell("Downloading…")
                     }
                 },
                 removeDownload = if (downloads.any { it.id == chosen.id }) {
