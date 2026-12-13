@@ -61,6 +61,22 @@ class SettingsStore(context: Context) {
         prefs.edit().putBoolean(AUTOPLAY, on).apply()
     }
 
+    private val _updateAlerts = MutableStateFlow(prefs.getBoolean(UPDATE_ALERTS, true))
+    /** Say when a new version of the app is out. */
+    val updateAlerts: StateFlow<Boolean> = _updateAlerts.asStateFlow()
+
+    fun setUpdateAlerts(on: Boolean) {
+        _updateAlerts.value = on
+        prefs.edit().putBoolean(UPDATE_ALERTS, on).apply()
+    }
+
+    /** True the first time it is called, so the notification question is asked only once. */
+    fun firstTimeAskingToNotify(): Boolean {
+        if (prefs.getBoolean(ASKED, false)) return false
+        prefs.edit().putBoolean(ASKED, true).apply()
+        return true
+    }
+
     fun setTheme(choice: ThemeChoice) {
         _theme.value = choice
         prefs.edit().putString(THEME, choice.name).apply()
@@ -82,5 +98,7 @@ class SettingsStore(context: Context) {
         const val SKIP_SILENCE = "skip_silence"
         const val EQUALIZER = "equalizer"
         const val AUTOPLAY = "autoplay"
+        const val UPDATE_ALERTS = "update_alerts"
+        const val ASKED = "asked_to_notify"
     }
 }

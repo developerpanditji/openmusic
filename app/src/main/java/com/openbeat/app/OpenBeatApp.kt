@@ -1,6 +1,8 @@
 package com.openbeat.app
 
 import android.app.Application
+import com.openbeat.app.data.UpdateStore
+import com.openbeat.app.data.UpdateJob
 import com.openbeat.app.data.DownloadStore
 import com.openbeat.app.data.HistoryStore
 import com.openbeat.app.data.LikedStore
@@ -24,6 +26,7 @@ class OpenBeatApp : Application() {
     val settingsStore by lazy { SettingsStore(this) }
     val playlistStore by lazy { PlaylistStore(this) }
     val downloadStore by lazy { DownloadStore(this) }
+    val updateStore by lazy { UpdateStore(this) }
     val skipStore by lazy { SkipStore(this) }
     val recommendationStore by lazy { RecommendationStore(this, skipStore) }
 
@@ -32,6 +35,7 @@ class OpenBeatApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        UpdateJob.schedule(this)
         val locale = Locale.getDefault()
         NewPipe.init(
             OkHttpDownloader(),

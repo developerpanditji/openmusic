@@ -74,6 +74,11 @@ fun SettingsScreen(
     onEqualizer: (List<Int>) -> Unit,
     onClearSearches: () -> Unit,
     onClearPlays: () -> Unit,
+    updateAlerts: Boolean,
+    onUpdateAlerts: (Boolean) -> Unit,
+    newVersion: String?,
+    onUpdate: () -> Unit,
+    onCheckUpdate: () -> Unit,
     onClose: () -> Unit,
 ) {
     val palette = LocalPalette.current
@@ -110,6 +115,14 @@ fun SettingsScreen(
 
             Section("About")
             Setting("Version", context.versionName())
+            if (newVersion != null) {
+                Setting("Update to $newVersion", "Downloads the new app. Tap the file to install it.", onClick = onUpdate)
+            } else {
+                Setting("Check for updates", "Look for a new version now", onClick = onCheckUpdate)
+            }
+            Setting("Tell me about new versions", "A notification when an update is out", trailing = {
+                Switch(checked = updateAlerts, onCheckedChange = onUpdateAlerts)
+            }) { onUpdateAlerts(!updateAlerts) }
             Setting("Source code", "github.com/developerpanditji/openmusic") {
                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SOURCE_URL)))
             }

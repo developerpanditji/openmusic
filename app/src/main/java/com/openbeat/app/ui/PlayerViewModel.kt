@@ -101,6 +101,26 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             }
         }
     }
+    val update = app.updateStore.available
+    val updateAlerts = app.settingsStore.updateAlerts
+    fun setUpdateAlerts(on: Boolean) = app.settingsStore.setUpdateAlerts(on)
+    fun firstTimeAskingToNotify() = app.settingsStore.firstTimeAskingToNotify()
+
+    /** [done] gets a message to show, only when the check was asked for by hand. */
+    fun checkForUpdate(force: Boolean, done: (String) -> Unit = {}) {
+        viewModelScope.launch {
+            val reached = withContext(Dispatchers.IO) { app.updateStore.check(force) }
+            val found = app.updateStore.available.value
+            done(
+                when {
+                    !reached -> "Couldn't check. Are you online?"
+                    found != null -> "Version ${found.version} is available"
+                    else -> "You have the latest version"
+                },
+            )
+        }
+    }
+
     val autoplay = app.settingsStore.autoplay
     fun setAutoplay(on: Boolean) = app.settingsStore.setAutoplay(on)
 

@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import android.os.Build
 import android.Manifest
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -88,6 +89,8 @@ private fun AppScreen(
     val playlists by player.playlists.collectAsStateWithLifecycle()
     val equalizer by player.equalizer.collectAsStateWithLifecycle()
     val autoplay by player.autoplay.collectAsStateWithLifecycle()
+    val update by player.update.collectAsStateWithLifecycle()
+    val updateAlerts by player.updateAlerts.collectAsStateWithLifecycle()
     val recommended by player.recommended.collectAsStateWithLifecycle()
     val recommending by player.recommending.collectAsStateWithLifecycle()
     val shelves by player.shelves.collectAsStateWithLifecycle()
@@ -99,6 +102,13 @@ private fun AppScreen(
     val unavailable by player.unavailable.collectAsStateWithLifecycle()
     // Android 13+ asks before showing notifications. Downloads work even if you say no.
     val askToNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    // Ask once, so new versions can be announced, and look for one now.
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= 33 && player.firstTimeAskingToNotify()) {
+            askToNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        player.checkForUpdate(force = false)
+    }
     fun download(songs: List<Song>, again: Boolean = false) {
         if (Build.VERSION.SDK_INT >= 33) askToNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
         player.download(songs, again)
@@ -125,6 +135,11 @@ private fun AppScreen(
         }
     }
     val context = LocalContext.current
+    // The browser downloads the APK; Android then asks before installing it.
+    val openUpdate = {
+        update?.let { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it.url))) }
+        Unit
+    }
     val song = state.song
     // Remembers each tab's scroll position while you are on another one.
     val tabStates = rememberSaveableStateHolder()
@@ -194,6 +209,8 @@ private fun AppScreen(
                 Tab.HOME -> HomeScreen(
                     history = history,
                     topLine = topLine,
+                    newVersion = update?.version,
+                    onUpdate = openUpdate,
                     recommended = recommended,
                     recommending = recommending,
                     shelves = shelves,
@@ -299,6 +316,11 @@ private fun AppScreen(
                 player.clearPlays()
                 tell("Play history cleared")
             },
+            updateAlerts = updateAlerts,
+            onUpdateAlerts = player::setUpdateAlerts,
+            newVersion = update?.version,
+            onUpdate = openUpdate,
+            onCheckUpdate = { player.checkForUpdate(force = true) { tell(it) } },
             onClose = { settingsOpen = false },
         )
     }

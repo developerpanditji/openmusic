@@ -90,6 +90,8 @@ private class Shortcut(
 fun HomeScreen(
     history: List<PlayedSong>,
     topLine: TopLine,
+    newVersion: String?,
+    onUpdate: () -> Unit,
     searches: List<String>,
     recommended: List<Song>,
     recommending: Boolean,
@@ -159,6 +161,28 @@ fun HomeScreen(
                         TopLine.ENGLISH -> Text(greeting(hour), style = MaterialTheme.typography.headlineMedium)
                         TopLine.HINDI -> Text(greetingHindi(hour), style = MaterialTheme.typography.headlineMedium)
                         TopLine.MANTRAS -> MantraFlow()
+                    }
+                }
+            }
+        }
+        if (newVersion != null) {
+            item(key = "update") {
+                Surface(
+                    onClick = onUpdate,
+                    shape = RoundedCornerShape(18.dp),
+                    color = palette.bar,
+                    contentColor = palette.text,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                ) {
+                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(painterResource(R.drawable.ic_download), null, tint = palette.accent)
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            "New version $newVersion is ready",
+                            style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text("Update", style = MaterialTheme.typography.labelLarge, color = palette.accent)
                     }
                 }
             }
