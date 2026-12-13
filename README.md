@@ -137,7 +137,7 @@ No ads. No sign-in. No tracking. If a song can't load, you get a clear message a
 2. Open the downloaded `OpenMusic.apk`. Android asks once to allow installing from your browser. Allow it.
 3. Open **OpenMusic** and search for a song.
 
-The app tells you when a new version is out: tap **Update**, then open the downloaded file. Your songs and playlists stay. It checks GitHub about once a day, and you can switch the alerts off in Settings.
+The app tells you when a new version is out: tap **Update**, then open the downloaded file. Your songs and playlists stay. It checks GitHub each time you open it and about once a day in the background; you can switch the notification off in Settings.
 
 ## ❓ FAQ
 

@@ -112,7 +112,7 @@ private fun AppScreen(
         if (Build.VERSION.SDK_INT >= 33 && player.firstTimeAskingToNotify()) {
             askToNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
-        player.checkForUpdate(force = false)
+        player.checkForUpdate(force = true)
     }
     fun download(songs: List<Song>, again: Boolean = false) {
         if (Build.VERSION.SDK_INT >= 33) askToNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -165,8 +165,26 @@ private fun AppScreen(
 
     LaunchedEffect(Unit) { player.downloadMessages.collect { tell(it) } }
 
-    // If the app crashed last time, say so and offer to share what happened.
     var crash by remember { mutableStateOf(CrashReport.read(context)) }
+    // A new version: ask once each time the app opens. "Later" keeps the banner on Home.
+    var updateAsked by rememberSaveable { mutableStateOf(false) }
+    val pending = update
+    if (pending != null && !updateAsked && crash == null) {
+        AlertDialog(
+            onDismissRequest = { updateAsked = true },
+            title = { Text("New version ${pending.version} is ready") },
+            text = { Text("Update now to get the latest fixes and features. Your songs and playlists stay.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    updateAsked = true
+                    openUpdate()
+                }) { Text("Update") }
+            },
+            dismissButton = { TextButton(onClick = { updateAsked = true }) { Text("Later") } },
+        )
+    }
+
+    // If the app crashed last time, say so and offer to share what happened.
     crash?.let { report ->
         val close = {
             CrashReport.clear(context)
