@@ -99,7 +99,7 @@ Stops the music after the time you pick, even if the app is closed.
 <td valign="top">
 
 **📚 Playlists, likes and history**<br>
-Make your own playlists and add songs from any song's menu. Saved only on your phone.
+Make your own playlists, or import a public YouTube playlist from its link. Saved only on your phone.
 
 </td>
 </tr>
@@ -113,11 +113,13 @@ Mood buttons, your most played songs and artists, recent plays, and a flowing ro
 <td valign="top">
 
 **⚙️ Simple settings**<br>
-Theme, audio quality (best or data saver), skip silence, and clearing your history.
+Theme, audio quality, equalizer, skip silence, and clearing your history.
 
 </td>
 </tr>
 </table>
+
+**⬇️ Offline:** download a song or a whole playlist and play it without internet (keep the app open while it downloads).
 
 No ads. No sign-in. No tracking. If a song can't load, you get a clear message and a **Retry** button.
 

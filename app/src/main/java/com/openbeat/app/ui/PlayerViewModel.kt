@@ -15,6 +15,10 @@ import androidx.media3.session.SessionToken
 import com.openbeat.app.OpenBeatApp
 import com.openbeat.app.data.Song
 import com.openbeat.app.data.AudioQuality
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import com.openbeat.app.extractor.YouTubeMusic
+import com.openbeat.app.data.playlistIdFrom
 import com.openbeat.app.data.ThemeChoice
 import com.openbeat.app.playback.PlaybackService
 import com.openbeat.app.playback.SleepOption
@@ -65,6 +69,35 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     fun setTheme(choice: ThemeChoice) = app.settingsStore.setTheme(choice)
     fun setAudioQuality(choice: AudioQuality) = app.settingsStore.setAudioQuality(choice)
     fun setSkipSilence(on: Boolean) = app.settingsStore.setSkipSilence(on)
+    val equalizer = app.settingsStore.equalizer
+    fun setEqualizer(gains: List<Int>) = app.settingsStore.setEqualizer(gains)
+
+    val downloads = app.downloadStore.songs
+    val downloading = app.downloadStore.waiting
+    val downloadMessages = app.downloadStore.messages
+    fun download(songs: List<Song>) = app.downloadStore.download(songs, app.settingsStore.audioQuality.value)
+    fun deleteDownload(id: String) = app.downloadStore.delete(id)
+
+    private val _importing = MutableStateFlow(false)
+    val importing: StateFlow<Boolean> = _importing.asStateFlow()
+
+    /** Copies a YouTube playlist into one of yours. [done] gets a message to show. */
+    fun importPlaylist(link: String, done: (String) -> Unit) {
+        val id = playlistIdFrom(link) ?: return done("That isn't a playlist link")
+        if (_importing.value) return
+        _importing.value = true
+        viewModelScope.launch {
+            val result = runCatching { withContext(Dispatchers.IO) { YouTubeMusic.playlist(id) } }
+            _importing.value = false
+            val found = result.getOrNull()
+            if (found == null || found.songs.isEmpty()) {
+                done("Couldn't read that playlist. Is it public or unlisted?")
+            } else {
+                app.playlistStore.import(found.name, found.songs)
+                done("Imported ${found.name}")
+            }
+        }
+    }
     fun clearSearches() = app.searchHistoryStore.clear()
     fun clearPlays() = app.historyStore.clear()
 

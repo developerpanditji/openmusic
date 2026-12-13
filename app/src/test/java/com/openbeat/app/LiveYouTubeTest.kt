@@ -2,6 +2,7 @@ package com.openbeat.app
 
 import com.openbeat.app.extractor.OkHttpDownloader
 import com.openbeat.app.extractor.YouTubeMusic
+import com.openbeat.app.extractor.downloadAudio
 import com.openbeat.app.extractor.streamRequest
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -52,5 +53,23 @@ class LiveYouTubeTest {
                 assertTrue("empty response for ${song.title}", bytes > 0)
             }
         }
+    }
+
+    @Test
+    fun downloadAWholeSongAndImportAPlaylist() {
+        assumeTrue(System.getenv("OPENBEAT_LIVE") == "1")
+        NewPipe.init(OkHttpDownloader(), Localization.fromLocale(Locale.US), ContentCountry("US"))
+
+        val song = YouTubeMusic.Search("daft punk get lucky").nextPage().first()
+        val file = java.io.File.createTempFile("song", ".audio")
+        downloadAudio(YouTubeMusic.audioUrl(song.id), file)
+        println("Downloaded ${song.title}: ${file.length()} bytes for ${song.durationSeconds}s")
+        assertTrue("file too small", file.length() > song.durationSeconds * 4000)
+        file.delete()
+
+        // A long-standing public playlist, with more songs than fit on one page.
+        val playlist = YouTubeMusic.playlist("PLFgquLnL59alCl_2TQvOiD5Vgm1hCaGSI", limit = 150)
+        println("Playlist ${playlist.name}: ${playlist.songs.size} songs")
+        assertTrue("playlist is empty", playlist.songs.isNotEmpty())
     }
 }

@@ -1,6 +1,7 @@
 package com.openbeat.app
 
 import android.app.Application
+import com.openbeat.app.data.DownloadStore
 import com.openbeat.app.data.HistoryStore
 import com.openbeat.app.data.LikedStore
 import com.openbeat.app.data.PlaylistStore
@@ -20,6 +21,7 @@ class OpenBeatApp : Application() {
     val searchHistoryStore by lazy { SearchHistoryStore(this) }
     val settingsStore by lazy { SettingsStore(this) }
     val playlistStore by lazy { PlaylistStore(this) }
+    val downloadStore by lazy { DownloadStore(this) }
 
     /** Set while the playback service is running. */
     val sleepTimer = MutableStateFlow<SleepTimer?>(null)

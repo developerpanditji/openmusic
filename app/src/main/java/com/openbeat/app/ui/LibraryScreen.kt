@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -44,6 +45,7 @@ import com.openbeat.app.ui.theme.LocalPalette
 
 /** The id the Library uses for the liked songs, which are shown like a playlist. */
 const val LIKED_VIEW = "liked"
+const val DOWNLOADS_VIEW = "downloads"
 
 /** The Library tab: your liked songs and your playlists. [view] is the one that is open, if any. */
 @Composable
@@ -58,6 +60,11 @@ fun LibraryScreen(
     onCreate: (String) -> Unit,
     onRename: (String, String) -> Unit,
     onDelete: (String) -> Unit,
+    downloads: List<Song>,
+    downloading: Set<String>,
+    onDownload: (List<Song>) -> Unit,
+    importing: Boolean,
+    onImport: (String) -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
@@ -76,6 +83,26 @@ fun LibraryScreen(
             onDelete = {},
             contentPadding = contentPadding,
             modifier = modifier,
+            downloads = downloads,
+            downloading = downloading,
+            onDownload = onDownload,
+        )
+        view == DOWNLOADS_VIEW -> SongListView(
+            title = "Downloaded",
+            songs = downloads,
+            empty = "Songs you download play without internet. Open a song's menu and choose Download.",
+            playlist = null,
+            currentSongId = currentSongId,
+            onBack = { onView(null) },
+            onPlay = onPlay,
+            onMore = { songs, index -> onMore(songs, index, null) },
+            onRename = {},
+            onDelete = {},
+            contentPadding = contentPadding,
+            modifier = modifier,
+            downloads = downloads,
+            downloading = downloading,
+            onDownload = onDownload,
         )
         playlist != null -> SongListView(
             title = playlist.name,
@@ -93,8 +120,14 @@ fun LibraryScreen(
             },
             contentPadding = contentPadding,
             modifier = modifier,
+            downloads = downloads,
+            downloading = downloading,
+            onDownload = onDownload,
         )
-        else -> Overview(liked, playlists, onView, onCreate, contentPadding, modifier)
+        else -> Overview(
+            liked, playlists, downloads.size, downloading.size, importing,
+            onView, onCreate, onImport, contentPadding, modifier,
+        )
     }
 }
 
@@ -102,18 +135,27 @@ fun LibraryScreen(
 private fun Overview(
     liked: List<Song>,
     playlists: List<Playlist>,
+    downloaded: Int,
+    waiting: Int,
+    importing: Boolean,
     onView: (String?) -> Unit,
     onCreate: (String) -> Unit,
+    onImport: (String) -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier,
 ) {
     var naming by remember { mutableStateOf(false) }
+    var linking by remember { mutableStateOf(false) }
     Column(modifier.fillMaxSize()) {
         Row(
             Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 16.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text("Library", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+            TextButton(onClick = { linking = true }, enabled = !importing) {
+                Text(if (importing) "Importing…" else "Import")
+            }
+            Spacer(Modifier.width(4.dp))
             FilledTonalButton(onClick = { naming = true }) {
                 Icon(painterResource(R.drawable.ic_playlist_add), null, Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
@@ -128,6 +170,13 @@ private fun Overview(
                     songCount(liked.size),
                     filled = true,
                 ) { onView(LIKED_VIEW) }
+            }
+            item(key = DOWNLOADS_VIEW) {
+                CollectionRow(
+                    R.drawable.ic_download,
+                    "Downloaded",
+                    songCount(downloaded) + if (waiting > 0) " · $waiting downloading" else "",
+                ) { onView(DOWNLOADS_VIEW) }
             }
             items(playlists, key = { it.id }) { playlist ->
                 CollectionRow(R.drawable.ic_library, playlist.name, songCount(playlist.songs.size)) {
@@ -148,6 +197,9 @@ private fun Overview(
     }
     if (naming) {
         NameDialog("New playlist", "", "Create", onDismiss = { naming = false }) { onCreate(it) }
+    }
+    if (linking) {
+        LinkDialog(onDismiss = { linking = false }, onDone = onImport)
     }
 }
 
@@ -201,6 +253,9 @@ private fun SongListView(
     onDelete: () -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier,
+    downloads: List<Song>,
+    downloading: Set<String>,
+    onDownload: (List<Song>) -> Unit,
 ) {
     var renaming by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
@@ -232,6 +287,20 @@ private fun SongListView(
                 Icon(painterResource(R.drawable.ic_play), null, Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text("Play")
+            }
+        }
+        val saved = downloads.mapTo(HashSet()) { it.id }
+        val missing = songs.filter { it.id !in saved }
+        if (missing.isNotEmpty()) {
+            val busy = missing.all { it.id in downloading }
+            TextButton(
+                onClick = { onDownload(missing) },
+                enabled = !busy,
+                modifier = Modifier.padding(horizontal = 12.dp),
+            ) {
+                Icon(painterResource(R.drawable.ic_download), null, Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(if (busy) "Downloading… keep the app open" else "Download all")
             }
         }
         if (songs.isEmpty()) {
@@ -294,6 +363,36 @@ fun NameDialog(
                 onDone(text)
                 onDismiss()
             }) { Text(confirmLabel) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+/** A box to paste a playlist link into. */
+@Composable
+private fun LinkDialog(onDismiss: () -> Unit, onDone: (String) -> Unit) {
+    var text by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Import a playlist") },
+        text = {
+            Column {
+                Text("Paste the link of a public or unlisted YouTube or YouTube Music playlist.")
+                Spacer(Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it.take(500) },
+                    singleLine = true,
+                    label = { Text("Link") },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = text.isNotBlank(), onClick = {
+                onDone(text)
+                onDismiss()
+            }) { Text("Import") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )

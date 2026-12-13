@@ -82,6 +82,10 @@ private fun AppScreen(
     val quality by player.audioQuality.collectAsStateWithLifecycle()
     val skipSilence by player.skipSilence.collectAsStateWithLifecycle()
     val playlists by player.playlists.collectAsStateWithLifecycle()
+    val equalizer by player.equalizer.collectAsStateWithLifecycle()
+    val downloads by player.downloads.collectAsStateWithLifecycle()
+    val downloading by player.downloading.collectAsStateWithLifecycle()
+    val importing by player.importing.collectAsStateWithLifecycle()
     // Which Library page is open: null is the overview, otherwise liked songs or a playlist's id.
     var libraryView by rememberSaveable { mutableStateOf<String?>(null) }
     // The song being put into a playlist, and whether we are asking for a new playlist's name.
@@ -120,6 +124,8 @@ private fun AppScreen(
             snackbar.showSnackbar(message)
         }
     }
+
+    LaunchedEffect(Unit) { player.downloadMessages.collect { tell(it) } }
 
     BackHandler(enabled = tab != Tab.HOME) { tab = Tab.HOME }
     BackHandler(enabled = tab == Tab.LIBRARY && libraryView != null) { libraryView = null }
@@ -205,6 +211,13 @@ private fun AppScreen(
                         onCreate = { player.createPlaylist(it) },
                         onRename = player::renamePlaylist,
                         onDelete = player::deletePlaylist,
+                        downloads = downloads,
+                        downloading = downloading,
+                        onDownload = player::download,
+                        importing = importing,
+                        onImport = { link ->
+                            player.importPlaylist(link) { tell(it) }
+                        },
                         contentPadding = bottom,
                         modifier = modifier,
                     )
@@ -250,6 +263,8 @@ private fun AppScreen(
             onQuality = player::setAudioQuality,
             skipSilence = skipSilence,
             onSkipSilence = player::setSkipSilence,
+            equalizer = equalizer,
+            onEqualizer = player::setEqualizer,
             onClearSearches = {
                 player.clearSearches()
                 tell("Search history cleared")
@@ -287,6 +302,22 @@ private fun AppScreen(
                 },
                 toggleLike = { player.toggleLike(chosen) },
                 addToPlaylist = { addTo = chosen },
+                download = if (downloads.any { it.id == chosen.id } || chosen.id in downloading) {
+                    null
+                } else {
+                    {
+                        player.download(listOf(chosen))
+                        tell("Downloading… keep the app open")
+                    }
+                },
+                removeDownload = if (downloads.any { it.id == chosen.id }) {
+                    {
+                        player.deleteDownload(chosen.id)
+                        tell("Download removed")
+                    }
+                } else {
+                    null
+                },
                 removeFromPlaylist = target.playlistId?.let { id ->
                     {
                         player.removeFromPlaylist(id, chosen.id)

@@ -43,6 +43,15 @@ class SettingsStore(context: Context) {
     private val _skipSilence = MutableStateFlow(prefs.getBoolean(SKIP_SILENCE, false))
     val skipSilence: StateFlow<Boolean> = _skipSilence.asStateFlow()
 
+    private val _equalizer = MutableStateFlow(parseEq(prefs.getString(EQUALIZER, null)))
+    /** Slider positions in dB, one for each of [EQ_FREQUENCIES]. */
+    val equalizer: StateFlow<List<Int>> = _equalizer.asStateFlow()
+
+    fun setEqualizer(gains: List<Int>) {
+        _equalizer.value = gains
+        prefs.edit().putString(EQUALIZER, gains.joinToString(",")).apply()
+    }
+
     fun setTheme(choice: ThemeChoice) {
         _theme.value = choice
         prefs.edit().putString(THEME, choice.name).apply()
@@ -62,5 +71,6 @@ class SettingsStore(context: Context) {
         const val THEME = "theme"
         const val QUALITY = "audio_quality"
         const val SKIP_SILENCE = "skip_silence"
+        const val EQUALIZER = "equalizer"
     }
 }

@@ -3,6 +3,7 @@ package com.openbeat.app.extractor
 import com.openbeat.app.data.Song
 import org.schabi.newpipe.extractor.ListExtractor.InfoItemsPage
 import org.schabi.newpipe.extractor.Page
+import org.schabi.newpipe.extractor.playlist.PlaylistInfo
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeSearchQueryHandlerFactory
 import org.schabi.newpipe.extractor.stream.DeliveryMethod
@@ -44,6 +45,22 @@ object YouTubeMusic {
             hasMore = page.hasNextPage()
             return page.items.filterIsInstance<StreamInfoItem>().mapNotNull { it.toSong() }
         }
+    }
+
+    class OnlinePlaylist(val name: String, val songs: List<Song>)
+
+    /** A public or unlisted playlist, up to [limit] songs. */
+    fun playlist(id: String, limit: Int = 500): OnlinePlaylist {
+        val url = "https://www.youtube.com/playlist?list=$id"
+        val info = PlaylistInfo.getInfo(ServiceList.YouTube, url)
+        val songs = info.relatedItems.mapNotNull { it.toSong() }.toMutableList()
+        var page = info.nextPage
+        while (page != null && songs.size < limit) {
+            val more = PlaylistInfo.getMoreItems(ServiceList.YouTube, url, page)
+            songs += more.items.mapNotNull { it.toSong() }
+            page = more.nextPage
+        }
+        return OnlinePlaylist(info.name, songs.take(limit))
     }
 
     private fun StreamInfoItem.toSong(): Song? {

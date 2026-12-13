@@ -39,6 +39,8 @@ class SongActions(
     val toggleLike: () -> Unit,
     val moreByArtist: (() -> Unit)?,
     val addToPlaylist: () -> Unit,
+    val download: (() -> Unit)?,
+    val removeDownload: (() -> Unit)?,
     /** Only set when the menu was opened from inside a playlist. */
     val removeFromPlaylist: (() -> Unit)? = null,
 )
@@ -104,6 +106,8 @@ fun SongMenuSheet(song: Song, isLiked: Boolean, actions: SongActions, onDismiss:
                 actions.toggleLike,
             )
             item(R.drawable.ic_playlist_add, "Add to playlist", actions.addToPlaylist)
+            item(R.drawable.ic_download, "Download", actions.download)
+            item(R.drawable.ic_close, "Remove download", actions.removeDownload)
             item(R.drawable.ic_close, "Remove from this playlist", actions.removeFromPlaylist)
             item(R.drawable.ic_search, "More by this artist", actions.moreByArtist)
         }

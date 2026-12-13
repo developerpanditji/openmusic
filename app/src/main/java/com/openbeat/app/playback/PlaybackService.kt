@@ -2,6 +2,8 @@ package com.openbeat.app.playback
 
 import android.app.PendingIntent
 import android.content.Intent
+import android.media.audiofx.Equalizer
+import android.net.Uri
 import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
@@ -11,6 +13,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.exoplayer.ExoPlayer
@@ -22,6 +25,9 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.openbeat.app.OpenBeatApp
 import com.openbeat.app.R
+import com.openbeat.app.data.EQ_FLAT
+import com.openbeat.app.data.eqGainAt
+import com.openbeat.app.data.millibels
 import com.openbeat.app.extractor.YouTubeMusic
 import com.openbeat.app.extractor.streamRequest
 import com.openbeat.app.ui.MainActivity
@@ -39,6 +45,7 @@ private const val TAG = "OpenBeat"
 class PlaybackService : MediaSessionService() {
     private var session: MediaSession? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var equalizer: Equalizer? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -46,7 +53,8 @@ class PlaybackService : MediaSessionService() {
         val http = DefaultHttpDataSource.Factory()
             .setAllowCrossProtocolRedirects(true)
             .setKeepPostFor302Redirects(true)
-        val dataSource = ResolvingDataSource.Factory(http) { resolve(it) }
+        // DefaultDataSource reads downloaded files as well as web addresses.
+        val dataSource = ResolvingDataSource.Factory(DefaultDataSource.Factory(this, http)) { resolve(it) }
 
         val player = ExoPlayer.Builder(this)
             .setMediaSourceFactory(DefaultMediaSourceFactory(this).setDataSourceFactory(dataSource))
@@ -69,6 +77,34 @@ class PlaybackService : MediaSessionService() {
         )
         app.sleepTimer.value = timer
         scope.launch { app.settingsStore.skipSilence.collect { player.skipSilenceEnabled = it } }
+
+        fun applyEqualizer() {
+            val gains = app.settingsStore.equalizer.value
+            val eq = equalizer ?: return
+            // Some phones refuse effects; music should keep playing without them.
+            runCatching {
+                val (min, max) = eq.bandLevelRange.map { it.toInt() }
+                for (band in 0 until eq.numberOfBands) {
+                    val hz = eq.getCenterFreq(band.toShort()) / 1000
+                    eq.setBandLevel(band.toShort(), millibels(eqGainAt(hz, gains), min, max).toShort())
+                }
+                eq.enabled = gains != EQ_FLAT
+            }.onFailure { Log.w(TAG, "Equalizer not applied", it) }
+        }
+        fun openEqualizer(audioSession: Int) {
+            equalizer?.release()
+            equalizer = if (audioSession == C.AUDIO_SESSION_ID_UNSET) {
+                null
+            } else {
+                runCatching { Equalizer(0, audioSession) }.getOrNull()
+            }
+            applyEqualizer()
+        }
+        openEqualizer(player.audioSessionId)
+        player.addListener(object : Player.Listener {
+            override fun onAudioSessionIdChanged(audioSessionId: Int) = openEqualizer(audioSessionId)
+        })
+        scope.launch { app.settingsStore.equalizer.collect { applyEqualizer() } }
 
         val history = app.historyStore
         val recorder = PlayRecorder()
@@ -123,6 +159,8 @@ class PlaybackService : MediaSessionService() {
         app.sleepTimer.value?.set(SleepOption.OFF)
         app.sleepTimer.value = null
         scope.cancel()
+        equalizer?.release()
+        equalizer = null
         session?.run {
             player.release()
             release()
@@ -135,6 +173,9 @@ class PlaybackService : MediaSessionService() {
     private fun resolve(spec: DataSpec): DataSpec {
         if (spec.uri.scheme != SONG_SCHEME) return spec
         val videoId = spec.uri.authority ?: throw IOException("Bad song address: ${spec.uri}")
+        (application as OpenBeatApp).downloadStore.fileFor(videoId)?.let {
+            return spec.buildUpon().setUri(Uri.fromFile(it)).build()
+        }
         val request = try {
             streamRequest(YouTubeMusic.audioUrl(videoId, (application as OpenBeatApp).settingsStore.audioQuality.value))
         } catch (e: Exception) {

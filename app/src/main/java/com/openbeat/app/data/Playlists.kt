@@ -20,6 +20,14 @@ fun cleanPlaylistName(name: String, fallback: String = "New playlist"): String =
 fun List<Playlist>.withNew(id: String, name: String): List<Playlist> =
     this + Playlist(id, cleanPlaylistName(name), emptyList())
 
+/** A playlist that arrives with its songs. Repeats are left out. */
+fun List<Playlist>.withImported(id: String, name: String, songs: List<Song>): List<Playlist> =
+    this + Playlist(id, cleanPlaylistName(name, "Imported playlist"), songs.distinctBy { it.id })
+
+/** The playlist id inside a YouTube or YouTube Music link, or null if there is none. */
+fun playlistIdFrom(text: String): String? =
+    Regex("[?&]list=([A-Za-z0-9_-]+)").find(text)?.groupValues?.get(1)
+
 fun List<Playlist>.renamed(id: String, name: String): List<Playlist> =
     map { if (it.id == id) it.copy(name = cleanPlaylistName(name, it.name)) else it }
 
@@ -57,6 +65,9 @@ class PlaylistStore(context: Context) {
         update { it.withNew(id, name) }
         return id
     }
+
+    fun import(name: String, songs: List<Song>) =
+        update { it.withImported(UUID.randomUUID().toString(), name, songs) }
 
     fun rename(id: String, name: String) = update { it.renamed(id, name) }
     fun delete(id: String) = update { it.without(id) }

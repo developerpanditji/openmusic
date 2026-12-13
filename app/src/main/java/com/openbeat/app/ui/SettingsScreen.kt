@@ -37,6 +37,18 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Slider
+import androidx.compose.ui.text.style.TextAlign
+import com.openbeat.app.data.EQ_FREQUENCIES
+import com.openbeat.app.data.EQ_MAX
+import com.openbeat.app.data.EqPreset
+import com.openbeat.app.data.eqLabel
+import kotlin.math.roundToInt
 import com.openbeat.app.R
 import com.openbeat.app.data.AudioQuality
 import com.openbeat.app.data.ThemeChoice
@@ -56,6 +68,8 @@ fun SettingsScreen(
     onQuality: (AudioQuality) -> Unit,
     skipSilence: Boolean,
     onSkipSilence: (Boolean) -> Unit,
+    equalizer: List<Int>,
+    onEqualizer: (List<Int>) -> Unit,
     onClearSearches: () -> Unit,
     onClearPlays: () -> Unit,
     onClose: () -> Unit,
@@ -64,6 +78,7 @@ fun SettingsScreen(
     val context = LocalContext.current
     var picking by remember { mutableStateOf<Pick?>(null) }
     var clearing by remember { mutableStateOf<Clear?>(null) }
+    var tuning by remember { mutableStateOf(false) }
 
     Surface(Modifier.fillMaxSize(), color = palette.background) {
         Column(Modifier.statusBarsPadding().verticalScroll(rememberScrollState())) {
@@ -82,6 +97,7 @@ fun SettingsScreen(
             Setting("Skip silence", "Jump over quiet gaps in songs", trailing = {
                 Switch(checked = skipSilence, onCheckedChange = onSkipSilence)
             }) { onSkipSilence(!skipSilence) }
+            Setting("Equalizer", eqLabel(equalizer)) { tuning = true }
 
             Section("Privacy")
             Setting("Clear search history", "Removes your recent searches") { clearing = Clear.SEARCHES }
@@ -105,6 +121,9 @@ fun SettingsScreen(
         }
     }
 
+    if (tuning) {
+        EqualizerDialog(equalizer, onEqualizer) { tuning = false }
+    }
     when (picking) {
         Pick.THEME -> ChoiceDialog("Theme", ThemeChoice.entries, theme, { it.label }, onTheme) { picking = null }
         Pick.QUALITY -> ChoiceDialog("Audio quality", AudioQuality.entries, quality, { it.label }, onQuality) {
@@ -189,4 +208,51 @@ private fun Developers() {
         Text("Mradul Mishra", style = MaterialTheme.typography.titleLarge)
         Text("Son of Deepti and Sushil", style = MaterialTheme.typography.bodyLarge, color = palette.muted)
     }
+}
+
+/** Presets and one slider per frequency. Changes are heard straight away. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun EqualizerDialog(gains: List<Int>, onChange: (List<Int>) -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Equalizer") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    EqPreset.entries.forEach { preset ->
+                        FilterChip(
+                            selected = preset.gains == gains,
+                            onClick = { onChange(preset.gains) },
+                            label = { Text(preset.label) },
+                        )
+                    }
+                }
+                EQ_FREQUENCIES.forEachIndexed { index, hz ->
+                    val name = if (hz < 1000) "$hz Hz" else "${hz / 1000f} kHz".replace(".0 ", " ")
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(name, Modifier.width(68.dp), style = MaterialTheme.typography.bodySmall)
+                        Slider(
+                            value = gains[index].toFloat(),
+                            onValueChange = { value ->
+                                val level = value.roundToInt()
+                                if (level != gains[index]) {
+                                    onChange(gains.toMutableList().also { it[index] = level })
+                                }
+                            },
+                            valueRange = -EQ_MAX.toFloat()..EQ_MAX.toFloat(),
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            "%+d".format(gains[index]),
+                            Modifier.width(32.dp),
+                            textAlign = TextAlign.End,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+    )
 }

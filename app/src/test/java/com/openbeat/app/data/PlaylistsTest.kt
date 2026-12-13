@@ -46,6 +46,20 @@ class PlaylistsTest {
     }
 
     @Test
+    fun anImportedPlaylistDropsRepeatedSongs() {
+        val list = emptyList<Playlist>().withImported("a", " ", listOf(song("1"), song("2"), song("1")))
+        assertEquals("Imported playlist", list.single().name)
+        assertEquals(listOf("1", "2"), list.single().songs.map { it.id })
+    }
+
+    @Test
+    fun theIdIsFoundInSharedPlaylistLinks() {
+        assertEquals("PLab_c-1", playlistIdFrom("https://music.youtube.com/playlist?list=PLab_c-1&si=xyz"))
+        assertEquals("PL9", playlistIdFrom("Listen: https://www.youtube.com/watch?v=abc&list=PL9"))
+        assertEquals(null, playlistIdFrom("https://music.youtube.com/watch?v=abc"))
+    }
+
+    @Test
     fun deletingRemovesOnlyThatPlaylist() {
         val list = emptyList<Playlist>().withNew("a", "A").withNew("b", "B").without("a")
         assertEquals(listOf("b"), list.map { it.id })
