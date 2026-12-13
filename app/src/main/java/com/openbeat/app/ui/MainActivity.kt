@@ -87,6 +87,12 @@ private fun AppScreen(
     val skipSilence by player.skipSilence.collectAsStateWithLifecycle()
     val playlists by player.playlists.collectAsStateWithLifecycle()
     val equalizer by player.equalizer.collectAsStateWithLifecycle()
+    val autoplay by player.autoplay.collectAsStateWithLifecycle()
+    val recommended by player.recommended.collectAsStateWithLifecycle()
+    val recommending by player.recommending.collectAsStateWithLifecycle()
+    val shelves by player.shelves.collectAsStateWithLifecycle()
+    // Once at start, and again after your very first song.
+    LaunchedEffect(history.isEmpty()) { player.refreshRecommendations(false) }
     val downloads by player.downloads.collectAsStateWithLifecycle()
     val downloading by player.downloading.collectAsStateWithLifecycle()
     val unavailable by player.unavailable.collectAsStateWithLifecycle()
@@ -187,6 +193,10 @@ private fun AppScreen(
                 Tab.HOME -> HomeScreen(
                     history = history,
                     topLine = topLine,
+                    recommended = recommended,
+                    recommending = recommending,
+                    shelves = shelves,
+                    onRefresh = { player.refreshRecommendations(true) },
                     currentSongId = song?.id,
                     onSearch = {
                         tab = Tab.SEARCH
@@ -275,6 +285,8 @@ private fun AppScreen(
             onQuality = player::setAudioQuality,
             skipSilence = skipSilence,
             onSkipSilence = player::setSkipSilence,
+            autoplay = autoplay,
+            onAutoplay = player::setAutoplay,
             equalizer = equalizer,
             onEqualizer = player::setEqualizer,
             onClearSearches = {
@@ -313,6 +325,10 @@ private fun AppScreen(
                     tell("Added to queue")
                 },
                 toggleLike = { player.toggleLike(chosen) },
+                startRadio = {
+                    tell("Starting radio…")
+                    player.startRadio(chosen) { tell("Couldn't start radio. Are you online?") }
+                },
                 addToPlaylist = { addTo = chosen },
                 download = if (downloads.any { it.id == chosen.id } || chosen.id in downloading) {
                     null

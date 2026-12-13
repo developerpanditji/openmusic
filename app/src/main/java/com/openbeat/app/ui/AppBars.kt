@@ -17,6 +17,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -82,10 +83,13 @@ private fun RowScope.NavItem(
         verticalArrangement = Arrangement.Center,
     ) {
         Icon(painterResource(icon), null, Modifier.size(20.dp), tint = color)
+        // Four labels have to fit side by side, so they grow only a little with large text.
+        val style = MaterialTheme.typography.labelSmall
+        val shrink = (LocalDensity.current.fontScale / 1.1f).coerceAtLeast(1f)
         Text(
             label,
             color = color,
-            style = MaterialTheme.typography.labelSmall,
+            style = style.copy(fontSize = style.fontSize / shrink),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

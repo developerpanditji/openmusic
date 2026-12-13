@@ -15,6 +15,7 @@ import androidx.media3.session.SessionToken
 import com.openbeat.app.OpenBeatApp
 import com.openbeat.app.data.Song
 import com.openbeat.app.data.AudioQuality
+import com.openbeat.app.data.rankRecommendations
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import com.openbeat.app.extractor.YouTubeMusic
@@ -100,8 +101,31 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             }
         }
     }
+    val autoplay = app.settingsStore.autoplay
+    fun setAutoplay(on: Boolean) = app.settingsStore.setAutoplay(on)
+
+    val recommended = app.recommendationStore.songs
+    val recommending = app.recommendationStore.loading
+    val shelves = app.recommendationStore.shelves
+    fun refreshRecommendations(force: Boolean) =
+        app.recommendationStore.refresh(app.historyStore.history.value, app.likedStore.songs.value, force)
+
+    /** Plays [song] and then songs like it. */
+    fun startRadio(song: Song, failed: () -> Unit) {
+        viewModelScope.launch {
+            val found = runCatching { withContext(Dispatchers.IO) { YouTubeMusic.similar(song.id) } }.getOrNull()
+            if (found.isNullOrEmpty()) return@launch failed()
+            val more = rankRecommendations(listOf(found), listOf(song), limit = 24, skips = app.skipStore.skips)
+            play(listOf(song) + more, 0, "Radio: ${song.title}")
+        }
+    }
+
     fun clearSearches() = app.searchHistoryStore.clear()
-    fun clearPlays() = app.historyStore.clear()
+    fun clearPlays() {
+        app.historyStore.clear()
+        app.skipStore.clear()
+        app.recommendationStore.clear()
+    }
 
     /** Makes a playlist and puts [song] in it, if there is one. Returns the playlist's id. */
     fun createPlaylist(name: String, song: Song? = null): String {

@@ -63,13 +63,22 @@ object YouTubeMusic {
         return OnlinePlaylist(info.name, songs.take(limit))
     }
 
+    /** Songs like this one: YouTube's own "mix" for it. The song itself is left out. */
+    fun similar(videoId: String): List<Song> {
+        val info = PlaylistInfo.getInfo(
+            ServiceList.YouTube,
+            "https://www.youtube.com/watch?v=$videoId&list=RD$videoId",
+        )
+        return info.relatedItems.mapNotNull { it.toSong() }.filter { it.id != videoId }
+    }
+
     private fun StreamInfoItem.toSong(): Song? {
         val id = runCatching { ServiceList.YouTube.streamLHFactory.getId(url) }.getOrNull()
             ?: return null
         return Song(
             id = id,
             title = name,
-            artist = uploaderName.orEmpty(),
+            artist = uploaderName.orEmpty().removeSuffix(" - Topic"),
             thumbnailUrl = thumbnails.maxByOrNull { it.height }?.url,
             durationSeconds = duration,
         )

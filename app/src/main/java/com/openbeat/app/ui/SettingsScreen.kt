@@ -68,6 +68,8 @@ fun SettingsScreen(
     onQuality: (AudioQuality) -> Unit,
     skipSilence: Boolean,
     onSkipSilence: (Boolean) -> Unit,
+    autoplay: Boolean,
+    onAutoplay: (Boolean) -> Unit,
     equalizer: List<Int>,
     onEqualizer: (List<Int>) -> Unit,
     onClearSearches: () -> Unit,
@@ -97,11 +99,14 @@ fun SettingsScreen(
             Setting("Skip silence", "Jump over quiet gaps in songs", trailing = {
                 Switch(checked = skipSilence, onCheckedChange = onSkipSilence)
             }) { onSkipSilence(!skipSilence) }
+            Setting("Autoplay", "Carry on with similar songs when the queue ends", trailing = {
+                Switch(checked = autoplay, onCheckedChange = onAutoplay)
+            }) { onAutoplay(!autoplay) }
             Setting("Equalizer", eqLabel(equalizer)) { tuning = true }
 
             Section("Privacy")
             Setting("Clear search history", "Removes your recent searches") { clearing = Clear.SEARCHES }
-            Setting("Clear play history", "Resets Recently played and your most played") { clearing = Clear.PLAYS }
+            Setting("Clear play history", "Resets Recently played, most played and recommendations") { clearing = Clear.PLAYS }
 
             Section("About")
             Setting("Version", context.versionName())

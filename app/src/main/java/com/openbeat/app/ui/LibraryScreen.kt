@@ -26,6 +26,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -136,6 +139,7 @@ fun LibraryScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Overview(
     liked: List<Song>,
@@ -152,19 +156,26 @@ private fun Overview(
     var naming by remember { mutableStateOf(false) }
     var linking by remember { mutableStateOf(false) }
     Column(modifier.fillMaxSize()) {
-        Row(
+        // The buttons drop to their own line when they don't fit beside the title.
+        FlowRow(
             Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 16.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text("Library", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
-            TextButton(onClick = { linking = true }, enabled = !importing) {
-                Text(if (importing) "Importing…" else "Import")
-            }
-            Spacer(Modifier.width(4.dp))
-            FilledTonalButton(onClick = { naming = true }) {
-                Icon(painterResource(R.drawable.ic_playlist_add), null, Modifier.size(20.dp))
-                Spacer(Modifier.width(8.dp))
-                Text("New playlist")
+            Text(
+                "Library",
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.align(Alignment.CenterVertically),
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { linking = true }, enabled = !importing) {
+                    Text(if (importing) "Importing…" else "Import")
+                }
+                Spacer(Modifier.width(4.dp))
+                FilledTonalButton(onClick = { naming = true }) {
+                    Icon(painterResource(R.drawable.ic_playlist_add), null, Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("New playlist")
+                }
             }
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {

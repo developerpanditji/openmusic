@@ -25,6 +25,9 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.openbeat.app.OpenBeatApp
 import com.openbeat.app.R
+import com.openbeat.app.data.isSkip
+import kotlinx.coroutines.withContext
+import com.openbeat.app.data.rankRecommendations
 import com.openbeat.app.data.EQ_FLAT
 import com.openbeat.app.data.eqGainAt
 import com.openbeat.app.data.millibels
@@ -46,6 +49,7 @@ class PlaybackService : MediaSessionService() {
     private var session: MediaSession? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var equalizer: Equalizer? = null
+    private var addingFor: String? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -105,6 +109,53 @@ class PlaybackService : MediaSessionService() {
             override fun onAudioSessionIdChanged(audioSessionId: Int) = openEqualizer(audioSessionId)
         })
         scope.launch { app.settingsStore.equalizer.collect { applyEqualizer() } }
+
+        // Autoplay: when the queue is about to run out, carry on with similar songs.
+        fun extendQueue() {
+            val current = player.currentMediaItem ?: return
+            val left = player.mediaItemCount - player.currentMediaItemIndex - 1
+            val seed = current.mediaId
+            if (!app.settingsStore.autoplay.value || player.repeatMode != Player.REPEAT_MODE_OFF) return
+            if (left > 1 || addingFor == seed) return
+            addingFor = seed
+            scope.launch {
+                val found = runCatching { withContext(Dispatchers.IO) { YouTubeMusic.similar(seed) } }
+                    .onFailure { Log.w(TAG, "Autoplay found nothing: ${it.message}") }
+                    .getOrNull()
+                // The queue may have changed while we were looking.
+                val queued = (0 until player.mediaItemCount).map { player.getMediaItemAt(it).toSong() }
+                val still = queued.any { it.id == seed }
+                if (found == null) addingFor = null
+                if (found == null || !still) return@launch
+                val more = rankRecommendations(listOf(found), queued, limit = 10, skips = app.skipStore.skips)
+                player.addMediaItems(more.map { it.toMediaItem("Autoplay") })
+            }
+        }
+        player.addListener(object : Player.Listener {
+            override fun onEvents(player: Player, events: Player.Events) {
+                if (events.containsAny(Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_TIMELINE_CHANGED)) {
+                    extendQueue()
+                }
+            }
+        })
+
+        // Learn what you skip and what you hear to the end.
+        player.addListener(object : Player.Listener {
+            override fun onPositionDiscontinuity(
+                oldPosition: Player.PositionInfo,
+                newPosition: Player.PositionInfo,
+                reason: Int,
+            ) {
+                val song = oldPosition.mediaItem?.toSong() ?: return
+                if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) {
+                    app.skipStore.finished(song)
+                } else if (reason == Player.DISCONTINUITY_REASON_SEEK &&
+                    isSkip(oldPosition.mediaItemIndex, newPosition.mediaItemIndex, oldPosition.positionMs)
+                ) {
+                    app.skipStore.skipped(song)
+                }
+            }
+        })
 
         val history = app.historyStore
         val recorder = PlayRecorder()

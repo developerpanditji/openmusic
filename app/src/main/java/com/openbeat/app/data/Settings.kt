@@ -52,6 +52,15 @@ class SettingsStore(context: Context) {
         prefs.edit().putString(EQUALIZER, gains.joinToString(",")).apply()
     }
 
+    private val _autoplay = MutableStateFlow(prefs.getBoolean(AUTOPLAY, true))
+    /** Add similar songs when the queue is about to run out. */
+    val autoplay: StateFlow<Boolean> = _autoplay.asStateFlow()
+
+    fun setAutoplay(on: Boolean) {
+        _autoplay.value = on
+        prefs.edit().putBoolean(AUTOPLAY, on).apply()
+    }
+
     fun setTheme(choice: ThemeChoice) {
         _theme.value = choice
         prefs.edit().putString(THEME, choice.name).apply()
@@ -72,5 +81,6 @@ class SettingsStore(context: Context) {
         const val QUALITY = "audio_quality"
         const val SKIP_SILENCE = "skip_silence"
         const val EQUALIZER = "equalizer"
+        const val AUTOPLAY = "autoplay"
     }
 }

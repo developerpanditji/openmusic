@@ -29,6 +29,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.ui.platform.LocalDensity
+import com.openbeat.app.data.Shelf
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,6 +91,10 @@ private class Shortcut(
 fun HomeScreen(
     history: List<PlayedSong>,
     topLine: TopLine,
+    recommended: List<Song>,
+    recommending: Boolean,
+    shelves: List<Shelf>,
+    onRefresh: () -> Unit,
     currentSongId: String?,
     onSearch: (String) -> Unit,
     onOpenLibrary: () -> Unit,
@@ -124,7 +138,10 @@ fun HomeScreen(
         )
     }
     val shortcuts = listOf(liked) + songs + artists
+    // With large text, two tiles side by side break words in half.
+    val perRow = if (LocalDensity.current.fontScale > 1.2f) 1 else 2
 
+    var showAll by rememberSaveable { mutableStateOf(false) }
     LazyColumn(modifier.fillMaxSize(), contentPadding = contentPadding) {
         item(key = "top") {
             // English greeting, then Hindi, then the mantras flow here until the app is closed.
@@ -152,7 +169,7 @@ fun HomeScreen(
                 Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                shortcuts.chunked(2).forEach { pair ->
+                shortcuts.chunked(perRow).forEach { pair ->
                     // Both tiles of a row are as tall as the taller one.
                     Row(
                         Modifier.height(IntrinsicSize.Max),
@@ -160,10 +177,45 @@ fun HomeScreen(
                     ) {
                         pair.forEach { ShortcutTile(it, Modifier.weight(1f).fillMaxHeight()) }
                         // Keeps a lone last tile at half width.
-                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                        if (pair.size < perRow) Spacer(Modifier.weight(1f))
                     }
                 }
             }
+        }
+        if (recommended.isNotEmpty() || recommending) {
+            item(key = "for you title") {
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "Recommended for you",
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = onRefresh, enabled = !recommending) {
+                        Text(if (recommending) "Finding…" else "Refresh")
+                    }
+                }
+            }
+            val shown = if (showAll) recommended else recommended.take(5)
+            itemsIndexed(shown, key = { _, song -> "for-you-${song.id}" }) { index, song ->
+                SongRow(
+                    song,
+                    isCurrent = song.id == currentSongId,
+                    onMore = { onMore(recommended, index, "Recommended for you") },
+                ) { onPlay(recommended, index, "Recommended for you") }
+            }
+            if (recommended.size > 5) {
+                item(key = "for you more") {
+                    TextButton(onClick = { showAll = !showAll }, modifier = Modifier.padding(horizontal = 12.dp)) {
+                        Text(if (showAll) "Show less" else "Show all ${recommended.size}")
+                    }
+                }
+            }
+        }
+        items(shelves, key = { "shelf-${it.title}" }) { shelf ->
+            ShelfRow(shelf, currentSongId, onPlay, onMore)
         }
         item(key = "recent title") {
             Text(
@@ -183,6 +235,59 @@ fun HomeScreen(
                 isCurrent = song.id == currentSongId,
                 onMore = { onMore(recent, index, "Recently played") },
             ) { onPlay(recent, index, "Recently played") }
+        }
+    }
+}
+
+/** A heading and a row of covers that scrolls sideways. Hold one for its menu. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ShelfRow(
+    shelf: Shelf,
+    currentSongId: String?,
+    onPlay: (List<Song>, Int, String) -> Unit,
+    onMore: (List<Song>, Int, String) -> Unit,
+) {
+    val palette = LocalPalette.current
+    Column {
+        Text(
+            shelf.title,
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp),
+        )
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            itemsIndexed(shelf.songs, key = { _, song -> song.id }) { index, song ->
+                Column(
+                    Modifier
+                        .width(132.dp)
+                        .combinedClickable(
+                            onClick = { onPlay(shelf.songs, index, shelf.title) },
+                            onLongClick = { onMore(shelf.songs, index, shelf.title) },
+                        ),
+                ) {
+                    Artwork(song.thumbnailUrl, Modifier.size(132.dp))
+                    Text(
+                        song.title,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (song.id == currentSongId) palette.accent else palette.text,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                    Text(
+                        song.artist,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = palette.muted,
+                    )
+                }
+            }
         }
     }
 }

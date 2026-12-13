@@ -5,6 +5,8 @@ import com.openbeat.app.data.DownloadStore
 import com.openbeat.app.data.HistoryStore
 import com.openbeat.app.data.LikedStore
 import com.openbeat.app.data.PlaylistStore
+import com.openbeat.app.data.RecommendationStore
+import com.openbeat.app.data.SkipStore
 import com.openbeat.app.data.SearchHistoryStore
 import com.openbeat.app.data.SettingsStore
 import com.openbeat.app.extractor.OkHttpDownloader
@@ -22,6 +24,8 @@ class OpenBeatApp : Application() {
     val settingsStore by lazy { SettingsStore(this) }
     val playlistStore by lazy { PlaylistStore(this) }
     val downloadStore by lazy { DownloadStore(this) }
+    val skipStore by lazy { SkipStore(this) }
+    val recommendationStore by lazy { RecommendationStore(this, skipStore) }
 
     /** Set while the playback service is running. */
     val sleepTimer = MutableStateFlow<SleepTimer?>(null)

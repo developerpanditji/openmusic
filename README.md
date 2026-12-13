@@ -127,6 +127,8 @@ Theme, audio quality, equalizer, skip silence, and clearing your history.
 
 **⬇️ Offline:** download a song or a whole playlist and play it without internet (downloads carry on in the background, with a notification you can cancel).
 
+**✨ Recommendations:** a "Recommended for you" list, a bhajan mix and "Because you played" rows on Home, song radio from any song's menu, and autoplay of similar songs. Songs you skip show up less.
+
 No ads. No sign-in. No tracking. If a song can't load, you get a clear message and a **Retry** button.
 
 ## 📲 Install

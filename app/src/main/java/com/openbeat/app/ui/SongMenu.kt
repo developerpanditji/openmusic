@@ -38,6 +38,7 @@ class SongActions(
     val addToQueue: () -> Unit,
     val toggleLike: () -> Unit,
     val moreByArtist: (() -> Unit)?,
+    val startRadio: () -> Unit,
     val addToPlaylist: () -> Unit,
     val download: (() -> Unit)?,
     val removeDownload: (() -> Unit)?,
@@ -105,6 +106,7 @@ fun SongMenuSheet(song: Song, isLiked: Boolean, actions: SongActions, onDismiss:
                 if (isLiked) "Remove from liked songs" else "Like",
                 actions.toggleLike,
             )
+            item(R.drawable.ic_radio, "Start radio", actions.startRadio)
             item(R.drawable.ic_playlist_add, "Add to playlist", actions.addToPlaylist)
             item(R.drawable.ic_download, "Download", actions.download)
             item(R.drawable.ic_close, "Remove download", actions.removeDownload)
