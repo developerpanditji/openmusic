@@ -91,6 +91,7 @@ private fun AppScreen(
     val recommended by player.recommended.collectAsStateWithLifecycle()
     val recommending by player.recommending.collectAsStateWithLifecycle()
     val shelves by player.shelves.collectAsStateWithLifecycle()
+    val searches by player.searches.collectAsStateWithLifecycle()
     // Once at start, and again after your very first song.
     LaunchedEffect(history.isEmpty()) { player.refreshRecommendations(false) }
     val downloads by player.downloads.collectAsStateWithLifecycle()
@@ -196,6 +197,7 @@ private fun AppScreen(
                     recommended = recommended,
                     recommending = recommending,
                     shelves = shelves,
+                    searches = searches,
                     onRefresh = { player.refreshRecommendations(true) },
                     currentSongId = song?.id,
                     onSearch = {

@@ -31,6 +31,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.ui.platform.LocalDensity
 import com.openbeat.app.data.Shelf
+import com.openbeat.app.data.homeChips
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.combinedClickable
@@ -62,8 +63,6 @@ import com.openbeat.app.data.topSongs
 import com.openbeat.app.ui.theme.LocalPalette
 import java.time.LocalTime
 
-private val MOODS = listOf("Bhajan", "Punjabi", "Lo-fi", "Workout")
-
 fun greeting(hour: Int): String = when (hour) {
     in 5..11 -> "Good morning"
     in 12..16 -> "Good afternoon"
@@ -91,6 +90,7 @@ private class Shortcut(
 fun HomeScreen(
     history: List<PlayedSong>,
     topLine: TopLine,
+    searches: List<String>,
     recommended: List<Song>,
     recommending: Boolean,
     shelves: List<Shelf>,
@@ -163,7 +163,7 @@ fun HomeScreen(
                 }
             }
         }
-        item(key = "moods") { ChipRow(MOODS, onSearch) }
+        item(key = "chips") { ChipRow(homeChips(searches, recent), onSearch) }
         item(key = "shortcuts") {
             Column(
                 Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
