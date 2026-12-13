@@ -51,7 +51,15 @@ class DownloadService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val type = if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0
-        ServiceCompat.startForeground(this, NOTIFICATION, notification(null, 1), type)
+        // Some phones refuse a notification service, for example when the app is in the
+        // background. The songs still download while the app is open; only the notification is lost.
+        try {
+            ServiceCompat.startForeground(this, NOTIFICATION, notification(null, 1), type)
+        } catch (e: Exception) {
+            Log.w("OpenBeat", "Download notification refused", e)
+            stopSelf()
+            return START_NOT_STICKY
+        }
         val store = (application as OpenBeatApp).downloadStore
         if (intent?.action == CANCEL) store.cancelAll()
         if (!watching) {

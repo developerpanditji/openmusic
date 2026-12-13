@@ -1,6 +1,7 @@
 package com.openbeat.app
 
 import android.app.Application
+import com.openbeat.app.data.CrashReport
 import com.openbeat.app.data.UpdateStore
 import com.openbeat.app.data.UpdateJob
 import com.openbeat.app.data.DownloadStore
@@ -35,7 +36,9 @@ class OpenBeatApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        UpdateJob.schedule(this)
+        CrashReport.install(this)
+        // The daily update check is a nice-to-have; a phone that refuses it still plays music.
+        runCatching { UpdateJob.schedule(this) }
         val locale = Locale.getDefault()
         NewPipe.init(
             OkHttpDownloader(),

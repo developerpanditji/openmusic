@@ -1,8 +1,8 @@
 package com.openbeat.app.ui
 
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
+import androidx.compose.runtime.mutableIntStateOf
+import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -55,6 +55,7 @@ import com.openbeat.app.data.ThemeChoice
 import com.openbeat.app.ui.theme.LocalPalette
 
 private const val SOURCE_URL = "https://github.com/developerpanditji/openmusic"
+private const val TAPS_TO_SHOW = 7
 
 private enum class Pick { THEME, QUALITY }
 private enum class Clear { SEARCHES, PLAYS }
@@ -86,6 +87,8 @@ fun SettingsScreen(
     var picking by remember { mutableStateOf<Pick?>(null) }
     var clearing by remember { mutableStateOf<Clear?>(null) }
     var tuning by remember { mutableStateOf(false) }
+    // Counts taps on the version; hidden again each time Settings is closed.
+    var taps by remember { mutableIntStateOf(0) }
 
     Surface(Modifier.fillMaxSize(), color = palette.background) {
         Column(Modifier.statusBarsPadding().verticalScroll(rememberScrollState())) {
@@ -114,7 +117,15 @@ fun SettingsScreen(
             Setting("Clear play history", "Resets Recently played, most played and recommendations") { clearing = Clear.PLAYS }
 
             Section("About")
-            Setting("Version", context.versionName())
+            // Tapping the version 7 times shows who made the app, like Android's developer options.
+            Setting("Version", context.versionName()) {
+                taps++
+                val left = TAPS_TO_SHOW - taps
+                when {
+                    left == 0 -> Toast.makeText(context, "॥ जय श्री राम ॥", Toast.LENGTH_SHORT).show()
+                    left in 1..3 -> Toast.makeText(context, "$left more", Toast.LENGTH_SHORT).show()
+                }
+            }
             if (newVersion != null) {
                 Setting("Update to $newVersion", "Downloads the new app. Tap the file to install it.", onClick = onUpdate)
             } else {
@@ -123,9 +134,7 @@ fun SettingsScreen(
             Setting("Tell me about new versions", "A notification when an update is out", trailing = {
                 Switch(checked = updateAlerts, onCheckedChange = onUpdateAlerts)
             }) { onUpdateAlerts(!updateAlerts) }
-            Setting("Source code", "github.com/developerpanditji/openmusic") {
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SOURCE_URL)))
-            }
+            Setting("Source code", "github.com/developerpanditji/openmusic") { context.openLink(SOURCE_URL) }
             Text(
                 "OpenMusic is not affiliated with YouTube or Google. Everything you save stays on your phone.",
                 style = MaterialTheme.typography.bodySmall,
@@ -133,8 +142,10 @@ fun SettingsScreen(
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
             )
 
-            Section("Developers")
-            Developers()
+            if (taps >= TAPS_TO_SHOW) {
+                Section("Developers")
+                Developers()
+            }
             Spacer(Modifier.padding(bottom = 32.dp))
         }
     }

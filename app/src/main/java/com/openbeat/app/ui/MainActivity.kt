@@ -6,6 +6,11 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import android.os.Build
 import android.Manifest
 import android.content.Intent
+import com.openbeat.app.data.CrashReport
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
+import android.widget.Toast
+import androidx.compose.material3.Text
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -137,7 +142,7 @@ private fun AppScreen(
     val context = LocalContext.current
     // The browser downloads the APK; Android then asks before installing it.
     val openUpdate = {
-        update?.let { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it.url))) }
+        update?.let { context.openLink(it.url) }
         Unit
     }
     val song = state.song
@@ -159,6 +164,27 @@ private fun AppScreen(
     }
 
     LaunchedEffect(Unit) { player.downloadMessages.collect { tell(it) } }
+
+    // If the app crashed last time, say so and offer to share what happened.
+    var crash by remember { mutableStateOf(CrashReport.read(context)) }
+    crash?.let { report ->
+        val close = {
+            CrashReport.clear(context)
+            crash = null
+        }
+        AlertDialog(
+            onDismissRequest = close,
+            title = { Text("OpenMusic closed unexpectedly") },
+            text = { Text("Sorry about that. Sharing the report helps fix it. It says what went wrong and which phone, nothing else.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    context.share(report)
+                    close()
+                }) { Text("Share report") }
+            },
+            dismissButton = { TextButton(onClick = close) { Text("Not now") } },
+        )
+    }
 
     BackHandler(enabled = tab != Tab.HOME) { tab = Tab.HOME }
     BackHandler(enabled = tab == Tab.LIBRARY && libraryView != null) { libraryView = null }
@@ -436,9 +462,15 @@ private class MenuTarget(
 )
 
 /** Opens the phone's share sheet. */
-private fun Context.share(text: String) {
+fun Context.share(text: String) {
     val send = Intent(Intent.ACTION_SEND)
         .setType("text/plain")
         .putExtra(Intent.EXTRA_TEXT, text)
-    startActivity(Intent.createChooser(send, null))
+    runCatching { startActivity(Intent.createChooser(send, null)) }
+}
+
+/** Opens a web address. A phone with no browser shows a message instead of crashing. */
+fun Context.openLink(url: String) {
+    runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+        .onFailure { Toast.makeText(this, "No app on this phone can open the link", Toast.LENGTH_LONG).show() }
 }

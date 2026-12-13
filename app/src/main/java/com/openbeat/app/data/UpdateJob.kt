@@ -63,7 +63,8 @@ class UpdateJob : JobService() {
             Intent(Intent.ACTION_VIEW, Uri.parse(update.url)),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        manager.notify(
+        runCatching {
+            manager.notify(
             NOTIFICATION,
             NotificationCompat.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.ic_download)
@@ -72,7 +73,8 @@ class UpdateJob : JobService() {
                 .setContentIntent(download)
                 .setAutoCancel(true)
                 .build(),
-        )
+            )
+        }
         return true
     }
 
